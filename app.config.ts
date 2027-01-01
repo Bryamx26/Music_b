@@ -1,6 +1,7 @@
 import type { ExpoConfig } from 'expo/config';
 
 import { APP } from './config/app.ts';
+import packageJson from './package.json' with { type: 'json' };
 import { withHttpsOnly } from './plugins/withHttpsOnly.ts';
 import { withReleaseSigning } from './plugins/withReleaseSigning.ts';
 import { colors } from './src/ui/theme.ts';
@@ -20,7 +21,7 @@ const config: ExpoConfig = {
   name: APP.name,
   slug: 'musique',
   scheme: APP.androidPackage,
-  version: '0.1.0',
+  version: packageJson.version,
   platforms: ['android'],
   orientation: 'portrait',
   userInterfaceStyle: 'dark',

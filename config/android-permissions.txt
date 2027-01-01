@@ -1,0 +1,11 @@
+# Permissions that the APK may request. The CI fails on any other one (docs/07-securite.md).
+
+# Catalogue
+android.permission.INTERNET
+
+# Playback while the screen is off
+android.permission.FOREGROUND_SERVICE
+android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK
+
+# Added by AndroidX and private to the app: keeps other apps from sending it internal messages
+tech.bryam.musique.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
