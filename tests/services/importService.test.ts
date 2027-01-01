@@ -139,6 +139,19 @@ describe('import', () => {
     expect(library.files.listPaths('music')).toEqual([library.tracks.listAll()[0]?.filePath]);
   });
 
+  it('uses the new limit for the next import, and keeps the tracks above it', async () => {
+    const big = library.sourceFile('big.wav', buildWavFile(20_000));
+    library.settings.saveMaxFileBytes(10_000);
+    expect(addedFiles(await importFiles(big))).toEqual([]);
+
+    library.settings.saveMaxFileBytes(50_000_000);
+    expect(addedFiles(await importFiles(big))).toHaveLength(1);
+
+    library.settings.saveMaxFileBytes(10_000);
+    reconcileLibrary(library);
+    expect(library.tracks.listAll()).toMatchObject([{ title: 'big', isMissing: false }]);
+  });
+
   it('leaves no file behind when the row cannot be written', async () => {
     library.tracks.insert = () => {
       throw new Error('disk error');

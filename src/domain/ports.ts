@@ -1,6 +1,7 @@
 import type { PickedFile } from './importReport';
 import type { FileInspection } from './importLimits';
 import type { PlaybackState, QueueTrack } from './playback';
+import type { PlayMode } from './playOrder';
 import type { ArtworkExtension, Folder } from './storage';
 import type { KnownTrack, NewTrack, Track, TrackDetails, TrackFiles, TrackFilesRow } from './track';
 
@@ -21,8 +22,12 @@ export interface TrackRepository {
   subscribe(listener: () => void): Unsubscribe;
 }
 
+/** Each reading falls back to the default value when nothing valid is stored. */
 export interface SettingRepository {
   maxFileBytes(): number;
+  saveMaxFileBytes(maxFileBytes: number): void;
+  playMode(): PlayMode;
+  savePlayMode(mode: PlayMode): void;
 }
 
 /** Files of the app. Paths are relative to its document folder; URIs are absolute. */
