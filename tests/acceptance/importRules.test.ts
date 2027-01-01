@@ -219,10 +219,7 @@ describe('importing files, slice 1', () => {
       return app.tracks.listAll()[0]!;
     };
 
-    // DEFECT: `cleanTag` (src/domain/text.ts) gives up the whole tag as soon as it holds a null
-    // character. Criterion 5 says that the character is removed, and that the tag only counts as
-    // absent when nothing readable is left. tests/domain/rules.test.ts still asserts the old rule.
-    it.failing.each([
+    it.each([
       ['at the start', '\0Intro'],
       ['in the middle', 'In\0tro'],
       ['at the end', 'Intro\0'],
@@ -232,9 +229,7 @@ describe('importing files, slice 1', () => {
       expect(track).toMatchObject({ title: 'Intro', artist: 'Intro', album: 'Intro' });
     });
 
-    // DEFECT: `cleanTag` only looks for them to know whether something else is left. They stay in the
-    // title: the search then misses "Intro", and two artists with the same name can appear.
-    it.failing.each([
+    it.each([
       ['a zero-width space', '\u200bIn\u200btro\u200b'],
       ['a control character', '\u0007Intro\u0001'],
       ['a direction mark', '\u200eIntro\u202c'],
@@ -243,9 +238,7 @@ describe('importing files, slice 1', () => {
       expect(track).toMatchObject({ title: 'Intro', artist: 'Intro' });
     });
 
-    // DEFECT: one unknown character, drawn "\uFFFD", makes the whole tag absent: "Caf\uFFFD del Mar"
-    // becomes the name of the file, although it can be read.
-    it.failing('S1-05 keeps a tag that is still readable around a damaged letter', async () => {
+    it('S1-05 keeps a tag that is still readable around a damaged letter', async () => {
       expect((await importTags({ TITLE: 'Caf\uFFFD del Mar' })).title).toMatch(/^Caf.? del Mar$/);
     });
 

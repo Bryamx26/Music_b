@@ -23,8 +23,8 @@ describe('text', () => {
   });
 
   it.each([
-    ['NUL characters', 'In\0tro'],
-    ['bytes that are not text', 'Caf\uFFFD'],
+    ['NUL characters only', '\0\0'],
+    ['bytes that are not text only', '\uFFFD \uFFFD'],
     ['control characters only', '\u0001\u0085'],
     ['zero-width characters only', '\u200b\u200e\uFEFF'],
     ['letters that are drawn empty', '\u3164\u2800'],
@@ -32,9 +32,21 @@ describe('text', () => {
     expect(cleanTag(tag)).toBeNull();
   });
 
-  it('keeps an emoji made of several characters', () => {
-    expect(cleanTag(' 👩\u200d🎤 ')).toBe('👩\u200d🎤');
+  it.each([
+    ['NUL characters', '\0In\0tro\0', 'Intro'],
+    ['zero-width and direction marks', '\u200eIn\u200btro\u202c', 'Intro'],
+    ['line breaks', 'Face A\r\nFace B', 'Face A Face B'],
+    ['bytes that are not text', 'Caf\uFFFD del Mar', 'Caf\uFFFD del Mar'],
+  ])('keeps what can be read around %s', (_, tag, expected) => {
+    expect(cleanTag(tag)).toBe(expected);
   });
+
+  it.each(['👩\u200d🎤', '🏴\u{E0067}\u{E0062}\u{E0065}\u{E006E}\u{E0067}\u{E007F}'])(
+    'keeps the emoji %s, made of several characters',
+    (emoji) => {
+      expect(cleanTag(` ${emoji} `)).toBe(emoji);
+    },
+  );
 
   it('joins the search fields with a character that nobody types', () => {
     expect(buildSearchText('Été', null, 'Marée')).toBe('ete\u001f\u001fmaree');
@@ -51,7 +63,7 @@ describe('text', () => {
   it('finds a title in a file name that holds strange characters', () => {
     expect(titleFromFileName('\0Caf\uFFFD.MP3')).toBe('Caf\uFFFD');
     expect(titleFromFileName('.wav')).toBe('.wav');
-    expect(titleFromFileName('\u200b.wav')).toBe('\u200b.wav');
+    expect(titleFromFileName('\u200b.wav')).toBe('.wav');
     expect(titleFromFileName('\u200b')).toBeNull();
   });
 });
