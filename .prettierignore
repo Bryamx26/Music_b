@@ -1,0 +1,11 @@
+node_modules/
+.expo/
+android/
+ios/
+dist/
+coverage/
+package-lock.json
+docs/
+design.md
+README.md
+src/data/schema.generated.ts
