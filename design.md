@@ -43,7 +43,7 @@ Quatre règles tiennent tout le style :
 | Jaune | `#F0E04A` | `#FFF8B0` | Nuit | 13,4 |
 | Turquoise | `#35C2B4` | `#A5F0E6` | Nuit | 8,3 |
 
-Une nouvelle catégorie prend la couleur la moins utilisée. Un morceau lancé hors catégorie garde un halo gris.
+Une nouvelle catégorie prend la couleur la moins utilisée. Genres, artistes et albums prennent les six couleurs à tour de rôle, toujours la même pour un même nom. « Tous les morceaux » et les tuiles « Sans… » sont neutres : fond `#151517`, texte blanc. Un morceau lancé hors catégorie garde un halo gris.
 
 ## Typographie
 

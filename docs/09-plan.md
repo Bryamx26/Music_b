@@ -2,13 +2,15 @@
 
 Une branche et une pull request par tranche. Bryam fusionne.
 
+Le 1er janvier 2027, Bryam a demandé de terminer l'app sans s'arrêter entre les tranches. Le reste est regroupé en trois lots : **A** (tranches 2 à 4), **B** (5 et 6) et **C** (7). Chaque lot garde son développement, son contrôle QA et sa pull request.
+
 | Tranche | Contenu | UC | Statut |
 |---|---|---|---|
 | 0. Squelette | Base, thème, import et lecture simples, CI, APK. Teste R1, R2 et R3 | | Livrée |
-| 1. Importer et écouter | Choix de la limite, aléatoire, répétition, fin de liste, icône, défauts D3 à D8 et D10 à D13 | 02, 06 | En cours |
-| 2. Ma musique | Genres, artistes, albums, recherche | 03 | À faire |
-| 3. Catégories | Créer, ranger, couleurs, écran d'une catégorie | 04 | À faire |
-| 4. Corriger et supprimer | Feuille d'options, correction, nettoyage | 07 | À faire |
+| 1. Importer et écouter | Choix de la limite, aléatoire, répétition, fin de liste, icône, défauts D3 à D8 et D10 à D13 | 02, 06 | Livrée |
+| 2. Ma musique | Genres, artistes, albums, recherche, défauts D15 à D21 | 03 | En cours |
+| 3. Catégories | Créer, ranger, couleurs, écran d'une catégorie | 04 | En cours |
+| 4. Corriger et supprimer | Feuille d'options, correction, nettoyage | 07 | En cours |
 | 5. Réglages | Espace, limite, crédits, aide batterie | 08 | À faire |
 | 6. Catalogue | Recherche, album, téléchargement | 01 | À faire |
 | 7. Recette | Parcours complets, sauvegarde et restauration, accessibilité, animation du cadran | Toutes | À faire |
@@ -67,3 +69,49 @@ Complète UC-02 et UC-06. Hors tranche : onglets, recherche, catégories, régla
 21. Sur un écran de 360 × 640 avec les barres d'Android, tous les contrôles du lecteur sont visibles sans défiler, même avec un titre long (D11).
 22. Gris et alerte ont un contraste d'au moins 4,5 partout où ils apparaissent (D12).
 23. L'app a son icône, et un APK plus récent s'installe par-dessus le précédent en gardant les morceaux.
+
+## Lot A : ranger sa musique (tranches 2, 3 et 4)
+
+Complète UC-03, UC-04 et UC-07. Hors lot : onglets Catalogue et Réglages, téléchargement, sauvegarde Android.
+
+**Parcourir**
+
+1. Étant donné la bibliothèque, alors « Ma musique » propose Catégories, Genres, Artistes et Albums, en tuiles avec leur nombre de morceaux et un trait par morceau (24 au plus). La section choisie est gardée quand je reviens d'un autre écran.
+2. Étant donné la section Catégories, alors la première tuile, neutre, est « Tous les morceaux ».
+3. Étant donné des morceaux sans genre, sans artiste ou sans album, alors une dernière tuile « Sans genre », « Inconnu » ou « Sans album » les rassemble. Aucun morceau n'est introuvable.
+4. Étant donné une tuile ouverte, alors je vois le nom, le nombre, la durée totale et la liste. « Lire » lance la liste, le bouton voisin la lance en aléatoire. Un album suit ses numéros de piste, le reste est trié par titre.
+5. Étant donné deux albums du même nom de deux artistes, alors ce sont deux tuiles, et l'artiste est affiché.
+6. Étant donné un morceau lancé depuis une liste, alors la file d'écoute est cette liste.
+7. Étant donné 10 000 morceaux, alors la bibliothèque s'ouvre en moins d'une seconde et le défilement reste fluide : rien n'est chargé ou dessiné pour toute la bibliothèque à la fois quand ce n'est pas utile.
+
+**Chercher**
+
+8. Étant donné « Été » dans la bibliothèque, quand je tape « ete », alors je le trouve, par titre, artiste ou album, pendant la frappe et en moins de 300 ms.
+9. Étant donné plusieurs mots, alors chaque mot doit être trouvé, dans n'importe quel ordre. « % » et « _ » sont cherchés comme des caractères ordinaires.
+10. Étant donné aucun résultat, alors l'écran le dit en citant ma recherche. Le bouton retour d'Android ferme d'abord la recherche.
+
+**Catégories**
+
+11. Étant donné un nom et une des six couleurs, quand je crée une catégorie, alors un aperçu de la tuile suit ma saisie, et la couleur la moins utilisée est proposée d'office.
+12. Étant donné un nom vide ou déjà pris (« Été » et « ete » sont le même), alors la création est refusée avec la raison, sans perdre ma saisie.
+13. Étant donné un morceau, quand je le range dans « Sport » et « Voiture », alors il apparaît dans les deux. Je peux ranger depuis les options d'un morceau, depuis la catégorie (plusieurs morceaux à la fois, avec recherche) et depuis le bilan de l'import, pour les morceaux qui viennent d'être ajoutés.
+14. Étant donné une catégorie, alors je peux la renommer, changer sa couleur, en retirer un morceau, la vider ou la supprimer. Vider et supprimer demandent une confirmation. Les morceaux restent toujours dans la bibliothèque.
+15. Étant donné une catégorie vide, alors l'écran le dit et propose d'y ajouter des morceaux.
+16. Étant donné une lecture lancée depuis une catégorie, alors le lecteur affiche son nom et sa couleur en halo. Hors catégorie, le halo est gris. Renommer, recolorer ou supprimer cette catégorie ne coupe pas la musique.
+
+**Corriger et supprimer**
+
+17. Étant donné un morceau, dans une liste ou dans le lecteur, alors ses options proposent Ranger, Corriger et Supprimer.
+18. Étant donné une correction du titre, de l'artiste, de l'album ou du genre, alors les listes, les tuiles et la recherche sont à jour tout de suite, et après un redémarrage. Un titre vide est refusé. Un autre champ vidé devient « Inconnu » ou « Sans… ».
+19. Étant donné un artiste corrigé vers un nom déjà présent, à la casse ou aux accents près, alors il rejoint l'artiste existant. Un artiste, un album ou un genre sans morceau disparaît.
+20. Étant donné la correction du morceau en cours, alors le lecteur et l'écran verrouillé changent sans couper la musique.
+21. Étant donné une suppression confirmée, alors le fichier et sa pochette sont effacés, l'espace est libéré, et le morceau disparaît de partout. L'original, hors de l'app, n'est pas touché.
+22. Étant donné la suppression du morceau en cours, alors le suivant prend sa place. S'il était seul, le lecteur se ferme sans erreur. Un morceau supprimé plus loin dans la file n'est jamais joué.
+23. Étant donné une coupure pendant une suppression, alors aucun morceau fantôme ni fichier oublié ne reste après un redémarrage.
+24. Étant donné un morceau dont le fichier a disparu, alors ses options proposent Réimporter et Supprimer.
+
+**Écrans et reste**
+
+25. Le mini-lecteur est visible sur tous les écrans de liste, et sur « Ma musique » dès que le morceau en cours sort de l'écran en défilant.
+26. Tous ces écrans sont utilisables en 360 × 640 et avec des textes à 200 %, et respectent `design.md` et les contrastes.
+27. Les défauts D15 à D21 sont corrigés (`docs/qa/tranche-1.md`).
