@@ -1,0 +1,89 @@
+import type { PickedFile } from './importReport';
+import type { FileInspection } from './importLimits';
+import type { PlaybackState, QueueTrack } from './playback';
+import type { ArtworkExtension, Folder } from './storage';
+import type { KnownTrack, NewTrack, Track, TrackDetails, TrackFiles, TrackFilesRow } from './track';
+
+/** Interfaces of everything that lives outside the app. `src/data` and `src/adapters` implement them. */
+
+export type Unsubscribe = () => void;
+
+export interface TrackRepository {
+  /** All tracks, by title. */
+  listAll(): Track[];
+  listFiles(): TrackFilesRow[];
+  findByHash(contentHash: string): KnownTrack | null;
+  insert(track: NewTrack): void;
+  /** Gives its files back to a track marked as missing. Its tags and categories stay as they were. */
+  revive(trackId: number, files: TrackFiles): void;
+  setMissing(trackIds: readonly number[], isMissing: boolean): void;
+  /** Called after each change of the library. */
+  subscribe(listener: () => void): Unsubscribe;
+}
+
+export interface SettingRepository {
+  maxFileBytes(): number;
+}
+
+/** Files of the app. Paths are relative to its document folder; URIs are absolute. */
+export interface FileStore {
+  prepareFolders(): void;
+  freeBytes(): number;
+  /** Looks at a file without copying it. */
+  inspect(uri: string): Promise<FileInspection>;
+  /** Returns the path of the copy, in `tmp/`. */
+  copyToTmp(sourceUri: string): Promise<string>;
+  /** MD5 of the content. */
+  hash(path: string): Promise<string>;
+  /** Replaces the destination when it exists. */
+  move(fromPath: string, toPath: string): Promise<void>;
+  write(path: string, bytes: Uint8Array): void;
+  /** Does nothing when the file is already gone. */
+  remove(path: string): void;
+  listPaths(folder: Folder): string[];
+  toUri(path: string): string;
+}
+
+export type Artwork = {
+  bytes: Uint8Array;
+  extension: ArtworkExtension;
+};
+
+export type AudioMetadata = Omit<TrackDetails, 'title'> & {
+  title: string | null;
+  artwork: Artwork | null;
+};
+
+export interface MetadataReader {
+  /** Returns `null` when the file holds no readable audio. */
+  read(uri: string): Promise<AudioMetadata | null>;
+}
+
+export interface FilePicker {
+  /** Returns an empty list when the user gives up. */
+  pickAudioFiles(): Promise<PickedFile[]>;
+}
+
+export type PlaybackListener = {
+  onStateChange(state: PlaybackState): void;
+  /** The track could not be read and has left the queue. */
+  onTrackSkipped(track: QueueTrack): void;
+};
+
+export interface AudioPlayer {
+  /** Replaces the queue and starts playing. */
+  load(queue: readonly QueueTrack[], startIndex: number): void;
+  play(): void;
+  pause(): void;
+  next(): void;
+  previous(): void;
+  seekTo(positionMs: number): void;
+  subscribe(listener: PlaybackListener): Unsubscribe;
+}
+
+export interface Clock {
+  /** Milliseconds since 1970. */
+  now(): number;
+  /** Milliseconds from an arbitrary start, for measuring a duration. */
+  elapsed(): number;
+}
