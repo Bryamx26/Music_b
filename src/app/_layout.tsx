@@ -1,4 +1,3 @@
-import { Doto_800ExtraBold } from '@expo-google-fonts/doto/800ExtraBold';
 import { Geist_400Regular } from '@expo-google-fonts/geist/400Regular';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
@@ -13,13 +12,15 @@ import { ServicesProvider } from '@/services/ServicesContext';
 import { STRINGS } from '@/strings';
 import { colors, fonts } from '@/ui/theme';
 
+import DotoRoundExtraBold from '../../assets/fonts/DotoRound-ExtraBold.ttf';
+
 void preventAutoHideAsync();
 
 export default function RootLayout() {
   const { startup, open } = useStartup();
   const [areFontsLoaded, fontError] = useFonts({
     [fonts.text]: Geist_400Regular,
-    [fonts.dots]: Doto_800ExtraBold,
+    [fonts.dots]: DotoRoundExtraBold,
   });
   const isLoading = startup.status === 'opening' || !(areFontsLoaded || fontError);
 

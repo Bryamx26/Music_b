@@ -10,6 +10,7 @@ Pas de compte, pas de serveur, pas de rôle : le risque vient des fichiers reçu
 | Lecture en arrière-plan | Oui | Écran éteint (UC-06) |
 | Stockage, musique, photos | Non | Le sélecteur d'Android donne seulement les fichiers choisis |
 | Micro | Non | `expo-audio` l'ajoute par défaut : régler `recordAudioAndroid: false` |
+| Permission interne `…DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` | Ajoutée par AndroidX | Propre à l'app : elle empêche les autres apps de lui envoyer des messages internes |
 | Contacts, position, appareil photo | Non | Inutile |
 
 La CI échoue si une autorisation hors de cette liste apparaît dans l'APK.

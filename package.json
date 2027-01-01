@@ -16,7 +16,6 @@
     "check": "npm run lint && npm run typecheck && npm test"
   },
   "dependencies": {
-    "@expo-google-fonts/doto": "^0.4.1",
     "@expo-google-fonts/geist": "^0.4.2",
     "@shopify/flash-list": "~2.3.2",
     "expo": "~58.1.5",

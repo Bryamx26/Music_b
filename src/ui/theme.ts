@@ -79,7 +79,8 @@ export const backdrops = {
 
 export const fonts = {
   text: 'Geist_400Regular',
-  dots: 'Doto_800ExtraBold',
+  /** Digits only: see assets/fonts/README.md. */
+  dots: 'DotoRound-ExtraBold',
 } as const;
 
 export const textStyles = {
