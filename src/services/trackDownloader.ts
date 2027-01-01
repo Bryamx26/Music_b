@@ -14,6 +14,9 @@ import type { TrackStorage } from './trackStorage';
 /** The phone does not tell how long the server asks to wait. */
 const RETRY_AFTER_MS = 30_000;
 
+/** Forbidden, not found, or removed: another try would change nothing. */
+const UNAVAILABLE_STATUSES: readonly number[] = [403, 404, 410];
+
 export type DownloadOrder = {
   album: CatalogAlbumDetails;
   track: CatalogTrack;
@@ -122,7 +125,7 @@ function toDownloadProblem(failure: FileRequestFailure, hasBytes: boolean): Down
     case 'DISK_FULL':
       return { code: 'NO_SPACE' };
     case 'HTTP':
-      if (failure.status === 404) return { code: 'GONE' };
+      if (UNAVAILABLE_STATUSES.includes(failure.status)) return { code: 'GONE' };
       if (failure.status === 429) {
         return { code: 'TOO_MANY_REQUESTS', retryAfterMs: RETRY_AFTER_MS };
       }

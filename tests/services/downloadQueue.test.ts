@@ -380,6 +380,7 @@ describe('downloads', () => {
   it.each([
     [503, 'NOT_RESPONDING', [1_000, 3_000]],
     [404, 'GONE', []],
+    [403, 'GONE', []],
     [429, 'TOO_MANY_REQUESTS', [30_000, 30_000]],
   ])('gives up in the end on an error %i', async (status, code, pauses) => {
     const album = await open({ files: [wav('1.wav')] });
