@@ -32,25 +32,29 @@ export function createTrackStorage(dependencies: TrackStorageDependencies): Trac
     metadata: AudioMetadata,
     missingTrack: KnownTrack | null,
   ): Promise<void> {
+    const { artwork } = metadata;
     const trackFiles: TrackFiles = {
       filePath: musicPath(copy.contentHash, copy.format),
-      artworkPath: writeArtwork(copy.contentHash, metadata.artwork),
+      artworkPath: artwork && artworkPath(copy.contentHash, artwork.extension),
     };
     try {
-      await files.move(copy.tmpPath, trackFiles.filePath);
+      await writeFiles(copy, artwork, trackFiles);
       if (missingTrack) tracks.revive(missingTrack.id, trackFiles);
       else insertTrack(copy, metadata, trackFiles);
     } catch (error) {
-      removeTrackFiles(trackFiles);
+      removeFiles(trackFiles);
       throw error;
     }
   }
 
-  function writeArtwork(contentHash: string, artwork: Artwork | null): string | null {
-    if (!artwork) return null;
-    const path = artworkPath(contentHash, artwork.extension);
-    files.write(path, artwork.bytes);
-    return path;
+  async function writeFiles(copy: CheckedCopy, artwork: Artwork | null, target: TrackFiles) {
+    if (artwork && target.artworkPath) await files.write(target.artworkPath, artwork.bytes);
+    await files.move(copy.tmpPath, target.filePath);
+  }
+
+  function removeFiles(trackFiles: TrackFiles) {
+    files.remove(trackFiles.filePath);
+    if (trackFiles.artworkPath) files.remove(trackFiles.artworkPath);
   }
 
   function insertTrack(copy: CheckedCopy, metadata: AudioMetadata, trackFiles: TrackFiles): void {
@@ -64,11 +68,6 @@ export function createTrackStorage(dependencies: TrackStorageDependencies): Trac
       contentHash: copy.contentHash,
       addedAt: clock.now(),
     });
-  }
-
-  function removeTrackFiles({ filePath, artworkPath: pathOfArtwork }: TrackFiles): void {
-    files.remove(filePath);
-    if (pathOfArtwork) files.remove(pathOfArtwork);
   }
 
   return { store };

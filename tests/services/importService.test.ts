@@ -132,9 +132,9 @@ describe('import', () => {
   it('cleans what an interrupted import has left', async () => {
     await importFiles(fixture('tagged.mp3'));
     const keptFiles = storedFiles();
-    library.files.write('tmp/half-copied', new Uint8Array(10));
-    library.files.write('music/without-row.mp3', new Uint8Array(10));
-    library.files.write('artwork/without-row.jpg', new Uint8Array(10));
+    for (const path of ['tmp/half-copied', 'music/without-row.mp3', 'artwork/without-row.jpg']) {
+      await library.files.write(path, new Uint8Array(10));
+    }
 
     reconcileLibrary(library);
 

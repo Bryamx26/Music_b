@@ -37,7 +37,7 @@ export interface FileStore {
   hash(path: string): Promise<string>;
   /** Replaces the destination when it exists. */
   move(fromPath: string, toPath: string): Promise<void>;
-  write(path: string, bytes: Uint8Array): void;
+  write(path: string, bytes: Uint8Array): Promise<void>;
   /** Does nothing when the file is already gone. */
   remove(path: string): void;
   listPaths(folder: Folder): string[];

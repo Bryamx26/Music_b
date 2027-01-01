@@ -50,7 +50,7 @@ export function createNodeFileStore(root: string): NodeFileStore {
         .update(readFileSync(absolute(path)))
         .digest('hex'),
     move: async (fromPath, toPath) => renameSync(absolute(fromPath), absolute(toPath)),
-    write: (path, bytes) => writeFileSync(absolute(path), bytes),
+    write: async (path, bytes) => writeFileSync(absolute(path), bytes),
     remove: (path) => rmSync(absolute(path), { force: true }),
     listPaths: (folder) =>
       existsSync(absolute(folder))

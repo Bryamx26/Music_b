@@ -47,6 +47,19 @@ module.exports = defineConfig([
   },
   {
     files: ['src/**/*.{ts,tsx}'],
+    languageOptions: { parserOptions: { projectService: true } },
+    rules: {
+      // A promise nobody waits for hides its failure.
+      '@typescript-eslint/no-floating-promises': 'error',
+      // TypeScript lets a function return a promise where nothing is expected.
+      '@typescript-eslint/no-misused-promises': [
+        'error',
+        { checksVoidReturn: { attributes: false } },
+      ],
+    },
+  },
+  {
+    files: ['src/**/*.{ts,tsx}'],
     ignores: ['src/data/**', 'src/adapters/**'],
     rules: {
       'no-restricted-imports': [
