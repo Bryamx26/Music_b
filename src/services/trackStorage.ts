@@ -60,7 +60,7 @@ export function createTrackStorage(dependencies: TrackStorageDependencies): Trac
   }
 
   function insertTrack(copy: CheckedCopy, metadata: AudioMetadata, trackFiles: TrackFiles): void {
-    const { artwork, title, ...tags } = metadata;
+    const { artwork, title, codec: _codec, ...tags } = metadata;
     tracks.insert({
       ...tags,
       ...trackFiles,

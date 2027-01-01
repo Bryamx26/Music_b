@@ -102,9 +102,7 @@ describe('importing files', () => {
       expect(titles()).toHaveLength(1);
     });
 
-    // DEFECT: only the header is read, and the header of a FLAC file announces a duration. A file cut
-    // before its first sound is added as a healthy track; its damage only shows when it is played.
-    it.failing('S0-01 reports a FLAC file that holds no sound at all as damaged', async () => {
+    it('S0-01 reports a FLAC file that holds no sound at all as damaged', async () => {
       const report = await app.importFiles(
         phone.sourceFile('coupé.flac', buildFlacFileWithoutAudio()),
       );

@@ -106,6 +106,13 @@ describe('import', () => {
     expect(rejectedFiles(report)).toMatchObject([{ rejection: { code: 'NO_SPACE' } }]);
   });
 
+  it('refuses ALAC, which looks like any other M4A file', async () => {
+    const report = await importFiles(fixture('alac.m4a'));
+
+    expect(rejectedFiles(report)).toMatchObject([{ rejection: { code: 'UNSUPPORTED_CODEC' } }]);
+    expect(storedFiles()).toEqual([]);
+  });
+
   it('leaves no file behind when the row cannot be written', async () => {
     library.tracks.insert = () => {
       throw new Error('disk error');

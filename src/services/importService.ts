@@ -1,4 +1,4 @@
-import { detectAudioFormat } from '../domain/audioFormat';
+import { detectAudioFormat, isCodecSupported } from '../domain/audioFormat';
 import { findContentProblem, fitsInFreeSpace } from '../domain/importLimits';
 import type {
   ImportOutcome,
@@ -80,6 +80,7 @@ export function createImportService(dependencies: ImportDependencies): ImportSer
 
     const details = await metadata.read(uri);
     if (!details) return fail({ code: 'DAMAGED' });
+    if (!isCodecSupported(details.codec)) return fail({ code: 'UNSUPPORTED_CODEC' });
 
     await storage.store({ ...copy, ...content.value, contentHash }, details, knownTrack);
     return ok({ sizeBytes: content.value.sizeBytes });

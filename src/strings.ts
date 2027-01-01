@@ -60,6 +60,8 @@ export function describeRejection(rejection: ImportRejection): string {
       return `Déjà dans ta musique : ${rejection.existingTitle}`;
     case 'DAMAGED':
       return 'Fichier abîmé, lecture impossible';
+    case 'UNSUPPORTED_CODEC':
+      return 'Ce fichier est en ALAC, qu’Android ne lit pas partout. Convertis-le en FLAC ou en AAC.';
     case 'COPY_FAILED':
       return 'Copie impossible. Enregistre d’abord le fichier sur ton téléphone.';
     case 'UNEXPECTED':

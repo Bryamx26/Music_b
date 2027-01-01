@@ -52,6 +52,8 @@ export type Artwork = {
 export type AudioMetadata = Omit<TrackDetails, 'title'> & {
   title: string | null;
   artwork: Artwork | null;
+  /** How the sound is compressed, in lower case: "mp3", "aac", "alac"… */
+  codec: string | null;
 };
 
 export interface MetadataReader {

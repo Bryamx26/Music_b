@@ -12,6 +12,11 @@ export function detectAudioFormat(header: Uint8Array): AudioFormat | null {
   return null;
 }
 
+/** An M4A file holds AAC, or sometimes ALAC, which only some Android phones can decode. */
+export function isCodecSupported(codec: string | null): boolean {
+  return codec !== 'alac';
+}
+
 function hasText(bytes: Uint8Array, offset: number, text: string): boolean {
   return [...text].every((char, index) => bytes[offset + index] === char.charCodeAt(0));
 }

@@ -11,6 +11,7 @@ export type ImportRejection =
   | { code: 'NO_SPACE' }
   | { code: 'DUPLICATE'; existingTitle: string }
   | { code: 'DAMAGED' }
+  | { code: 'UNSUPPORTED_CODEC' }
   | { code: 'COPY_FAILED' }
   | { code: 'UNEXPECTED' };
 

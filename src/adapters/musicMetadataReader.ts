@@ -2,10 +2,12 @@ import { File, FileMode } from 'expo-file-system';
 import { getCover, parseFromTokenizer, type IAudioMetadata } from 'music-metadata';
 import { ReadAheadTokenizer } from 'strtok3';
 
+import { HEADER_BYTE_COUNT, detectAudioFormat } from '../domain/audioFormat';
 import type { Artwork, AudioMetadata, MetadataReader } from '../domain/ports';
 import type { ArtworkExtension } from '../domain/storage';
 import { cleanTag } from '../domain/text';
 import { Deadline, FileHandleTokenizer, type ReadableHandle } from './fileHandleTokenizer';
+import { hasMediaData } from './mp4Boxes';
 
 const READING_LIMIT_MS = 20_000;
 
@@ -41,13 +43,34 @@ export const musicMetadataReader: MetadataReader = {
 };
 
 export async function readMetadata(handle: ReadableHandle): Promise<AudioMetadata | null> {
-  const source = new FileHandleTokenizer(handle, new Deadline(READING_LIMIT_MS));
+  const deadline = new Deadline(READING_LIMIT_MS);
+  const source = new FileHandleTokenizer(handle, deadline);
   const metadata = await parseFromTokenizer(
     new ReadAheadTokenizer(source, READ_AHEAD_OPTIONS),
     PARSE_OPTIONS,
   );
   const durationMs = Math.round((metadata.format.duration ?? 0) * 1000);
-  return durationMs > 0 ? toAudioMetadata(metadata, durationMs) : null;
+  const hasSound = durationMs > 0 && (await holdsSound(handle, metadata, deadline));
+  return hasSound ? toAudioMetadata(metadata, durationMs) : null;
+}
+
+/** A file cut just before its sound still announces its whole duration. */
+async function holdsSound(
+  handle: ReadableHandle,
+  { format }: IAudioMetadata,
+  deadline: Deadline,
+): Promise<boolean> {
+  handle.offset = 0;
+  switch (detectAudioFormat(await handle.readBytes(HEADER_BYTE_COUNT))) {
+    case 'm4a':
+      return hasMediaData(handle, deadline);
+    case 'flac':
+      // Computed from the bytes that follow the header: absent when there are none.
+      return format.bitrate !== undefined;
+    default:
+      // WAV and MP3 get their duration from the sound itself, or from its first frame.
+      return true;
+  }
 }
 
 function toAudioMetadata(metadata: IAudioMetadata, durationMs: number): AudioMetadata {
@@ -61,6 +84,7 @@ function toAudioMetadata(metadata: IAudioMetadata, durationMs: number): AudioMet
     trackNumber: toTrackNumber(common.trackNumber),
     durationMs,
     artwork: findArtwork(metadata),
+    codec: metadata.format.audioCodec?.name ?? null,
   };
 }
 
