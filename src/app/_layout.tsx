@@ -42,7 +42,7 @@ export default function RootLayout() {
           contentStyle: { backgroundColor: colors.smokeBottom },
         }}
       >
-        <Stack.Screen name="index" />
+        <Stack.Screen name="(tabs)" />
         <Stack.Screen name="player" options={{ animation: 'slide_from_bottom' }} />
         <Stack.Screen name="search" options={{ animation: 'fade' }} />
       </Stack>

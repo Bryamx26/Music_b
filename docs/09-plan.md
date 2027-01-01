@@ -8,11 +8,11 @@ Le 1er janvier 2027, Bryam a demandé de terminer l'app sans s'arrêter entre le
 |---|---|---|---|
 | 0. Squelette | Base, thème, import et lecture simples, CI, APK. Teste R1, R2 et R3 | | Livrée |
 | 1. Importer et écouter | Choix de la limite, aléatoire, répétition, fin de liste, icône, défauts D3 à D8 et D10 à D13 | 02, 06 | Livrée |
-| 2. Ma musique | Genres, artistes, albums, recherche, défauts D15 à D21 | 03 | En cours |
-| 3. Catégories | Créer, ranger, couleurs, écran d'une catégorie | 04 | En cours |
-| 4. Corriger et supprimer | Feuille d'options, correction, nettoyage | 07 | En cours |
-| 5. Réglages | Espace, limite, crédits, aide batterie | 08 | À faire |
-| 6. Catalogue | Recherche, album, téléchargement | 01 | À faire |
+| 2. Ma musique | Genres, artistes, albums, recherche, défauts D15 à D21 | 03 | Livrée |
+| 3. Catégories | Créer, ranger, couleurs, écran d'une catégorie | 04 | Livrée |
+| 4. Corriger et supprimer | Feuille d'options, correction, nettoyage | 07 | Livrée |
+| 5. Réglages | Espace, limite, crédits, aide batterie, onglets | 08 | En cours |
+| 6. Catalogue | Recherche, album, téléchargement | 01 | En cours |
 | 7. Recette | Parcours complets, sauvegarde et restauration, accessibilité, animation du cadran | Toutes | À faire |
 
 ## Tranche 0 : ce qu'elle doit montrer
@@ -115,3 +115,43 @@ Complète UC-03, UC-04 et UC-07. Hors lot : onglets Catalogue et Réglages, tél
 25. Le mini-lecteur est visible sur tous les écrans de liste, et sur « Ma musique » dès que le morceau en cours sort de l'écran en défilant.
 26. Tous ces écrans sont utilisables en 360 × 640 et avec des textes à 200 %, et respectent `design.md` et les contrastes.
 27. Les défauts D15 à D21 sont corrigés (`docs/qa/tranche-1.md`).
+
+## Lot B : réglages et catalogue (tranches 5 et 6)
+
+Complète UC-08 et UC-01. Hors lot : sauvegarde Android, animation du cadran.
+
+**Navigation et réglages**
+
+1. Étant donné l'app ouverte, alors la barre du bas a trois onglets, Ma musique, Catalogue et Réglages, sous le mini-lecteur. Chaque onglet garde sa place et sa saisie. Depuis Catalogue ou Réglages, le retour d'Android mène à Ma musique.
+2. Étant donné les réglages, alors je vois l'espace libre du téléphone, l'espace total et la place prise par ma musique, à jour après un import, un téléchargement ou une suppression.
+3. Étant donné une limite choisie, alors elle vaut tout de suite pour l'import et le catalogue. La baisser ne supprime rien.
+4. Étant donné des morceaux du catalogue, alors « Crédits et licences » les liste avec titre, artiste et licence, et ouvre la page de la licence ou de l'album dans le navigateur. Sans morceau, l'écran le dit.
+5. Étant donné « La musique se coupe écran éteint ? », alors l'app explique quoi faire en quelques phrases et ouvre les réglages Android de l'app.
+6. Étant donné les réglages, alors ils donnent la version de l'app et disent, en une phrase, ce qu'Internet Archive voit quand on utilise le catalogue.
+
+**Chercher dans le catalogue**
+
+7. Étant donné le catalogue sans recherche, alors il propose six styles à toucher : Ambient, Jazz, Électro, Rock, Hip-hop, Classique.
+8. Étant donné au moins 2 caractères, alors la recherche part 400 ms après la dernière frappe. Une nouvelle recherche remplace la précédente : une réponse en retard ne s'affiche jamais.
+9. Étant donné des résultats, alors je vois leur nombre, puis les albums avec titre, artiste, année et pochette. La suite se charge en défilant, sans doublon.
+10. Étant donné un album sans licence Creative Commons, alors il n'apparaît pas.
+11. Étant donné une recherche vide de résultat dans « Ma musique », alors je peux la relancer dans le catalogue, déjà remplie.
+
+**Ouvrir et télécharger**
+
+12. Étant donné un album ouvert, alors je vois sa pochette, son titre, son artiste, son année, sa licence, et ses morceaux avec leur durée et leur poids. Un seul fichier par morceau, dans l'ordre MP3, M4A, FLAC, WAV.
+13. Étant donné un morceau déjà dans ma musique, alors il est marqué comme tel, même s'il vient d'un import. S'il est trop lourd, l'écran donne son poids, ma limite, et un accès direct au choix de la limite.
+14. Étant donné « Télécharger l'album », alors seuls les morceaux absents et permis sont téléchargés, deux à la fois, et le bouton annonce leur poids total.
+15. Étant donné un téléchargement, alors je vois sa progression, je peux l'annuler, quitter l'écran et y revenir, et écouter de la musique pendant ce temps.
+16. Étant donné un téléchargement fini, alors le morceau est dans « Ma musique » avec titre, artiste, album, numéro, pochette et licence, se lit en mode avion, et ses options (Ranger, Corriger, Supprimer) sont disponibles.
+17. Étant donné une coupure, une annulation ou un fichier dont le poids ou l'empreinte ne correspond pas, alors aucun morceau incomplet n'apparaît, rien ne reste dans `tmp/`, et je peux réessayer.
+18. Étant donné une fermeture de l'app pendant un téléchargement, alors rien d'incomplet ne reste au redémarrage.
+19. Étant donné un téléphone presque plein, alors le téléchargement est refusé avant de commencer, en comptant ceux déjà en cours.
+20. Étant donné les erreurs du tableau de `docs/07-contrat-catalogue.md`, alors chacune a le comportement et le message prévus. Une réponse inattendue ne fait jamais planter l'app.
+21. Étant donné un morceau du catalogue supprimé, alors je peux le télécharger à nouveau.
+
+**Sécurité et écrans**
+
+22. Toutes les demandes sont en HTTPS, avec le `User-Agent` de l'app. Aucun nom reçu ne sert de chemin de fichier. L'APK ne demande aucune nouvelle autorisation.
+23. Hors ligne, le catalogue dit « Pas de connexion. Ta musique reste disponible. » et tout le reste de l'app marche.
+24. Tous ces écrans sont utilisables en 360 × 640 et avec des textes à 200 %, et respectent `design.md` et les contrastes.

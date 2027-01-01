@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { StyleSheet, TextInput, View } from 'react-native';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { IconButton } from './Button';
 import { Icon } from './Icon';
@@ -13,10 +13,12 @@ type SearchFieldProps = {
   value: string;
   onChangeText: (text: string) => void;
   autoFocus?: boolean;
+  /** Short result of the search, at the end of the field. */
+  note?: string;
 };
 
 export function SearchField({ label, clearLabel, value, ...props }: SearchFieldProps) {
-  const { onChangeText, autoFocus } = props;
+  const { onChangeText, autoFocus, note } = props;
   const [isFocused, setIsFocused] = useState(false);
   return (
     <View style={[styles.field, isFocused && styles.focused]}>
@@ -37,6 +39,11 @@ export function SearchField({ label, clearLabel, value, ...props }: SearchFieldP
         onBlur={() => setIsFocused(false)}
         style={styles.input}
       />
+      {note && (
+        <Text numberOfLines={1} accessibilityLiveRegion="polite" style={styles.note}>
+          {note}
+        </Text>
+      )}
       {value.length > 0 && (
         <IconButton
           icon="close"
@@ -72,4 +79,5 @@ const styles = StyleSheet.create({
     paddingVertical: 0,
     color: colors.white,
   },
+  note: { ...textStyles.secondary, color: colors.gray },
 });

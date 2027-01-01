@@ -16,7 +16,7 @@ import { useDebounced } from './useDebounced';
 
 /** Looks for tracks while the user types. A screen of its own, so that "back" closes it. */
 export function SearchScreen() {
-  const { goBack } = useScreenMoves();
+  const { goBack, switchTo } = useScreenMoves();
   const insets = useSafeAreaInsets();
   const [text, setText] = useState('');
   const searchedText = useDebounced(text).trim();
@@ -43,7 +43,7 @@ export function SearchScreen() {
       {searchedText === '' ? (
         <View style={styles.beforeSearch}>
           <Text style={styles.hint}>{STRINGS.search.hint}</Text>
-          <ListBar onHeightChange={noList} />
+          <ListBar tab="library" onHeightChange={noList} />
         </View>
       ) : (
         <PlayableTracks
@@ -53,6 +53,11 @@ export function SearchScreen() {
               <EmptyState
                 title={STRINGS.search.noResult(searchedText)}
                 body={STRINGS.search.noResultAdvice}
+                action={{
+                  label: STRINGS.search.searchCatalog,
+                  icon: 'search',
+                  onPress: () => switchTo({ pathname: '/catalog', params: { text: searchedText } }),
+                }}
               />
             </View>
           }

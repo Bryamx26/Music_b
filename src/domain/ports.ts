@@ -1,3 +1,11 @@
+import type {
+  CatalogAlbumDetails,
+  CatalogPage,
+  CatalogProblem,
+  CatalogTrack,
+  Credit,
+  RemoteImage,
+} from './catalog';
 import type { Category, CategoryChoice, CategoryDraft } from './category';
 import type {
   Collection,
@@ -11,11 +19,13 @@ import type { PickedFile } from './importReport';
 import type { FileInspection } from './importLimits';
 import type { PlaybackState, QueueTrack } from './playback';
 import type { PlayMode } from './playOrder';
+import type { Result } from './result';
 import type { ArtworkExtension, Folder } from './storage';
 import type {
   KnownTrack,
   NewTrack,
   Track,
+  TrackContent,
   TrackDetails,
   TrackFiles,
   TrackFilesRow,
@@ -42,6 +52,17 @@ export interface LibraryReader {
   findCategory(categoryId: number): Category | null;
   /** All the categories, and whether they hold these tracks. */
   listCategories(trackIds: readonly number[]): CategoryChoice[];
+  /**
+   * The tracks of the library that hold these files of the catalogue, by `sourceId`. They may come
+   * from an import: the same content is the same track. Those that have lost their file do not count.
+   */
+  findCatalogTracks(
+    files: readonly Pick<CatalogTrack, 'sourceId' | 'md5'>[],
+  ): ReadonlyMap<string, number>;
+  /** The tracks that come from the catalogue, by title. */
+  listCredits(page?: Page): Credit[];
+  /** Size of all the audio files. */
+  musicBytes(): number;
 }
 
 /** Changes of the tracks. Each one is done entirely, or not at all. */
@@ -56,8 +77,10 @@ export interface TrackRepository {
   correct(trackId: number, tags: TrackTags): void;
   /** Takes the track out of the library, and returns the files that it leaves behind. */
   remove(trackId: number): TrackFiles | null;
+  /** The track that comes from this file of the catalogue, even when its content has changed there. */
+  findBySourceId(sourceId: string): KnownTrack | null;
   /** Gives its files back to a track marked as missing. Its tags and categories stay as they were. */
-  revive(trackId: number, files: TrackFiles): void;
+  revive(trackId: number, files: TrackFiles & Partial<TrackContent>): void;
   setMissing(trackIds: readonly number[], isMissing: boolean): void;
   /** Called after each change of the library. */
   subscribe(listener: () => void): Unsubscribe;
@@ -91,6 +114,10 @@ export interface SettingRepository {
 export interface FileStore {
   prepareFolders(): void;
   freeBytes(): number;
+  /** Free or not. */
+  totalBytes(): number;
+  /** In `tmp/`, where nothing survives a restart. Never given twice. */
+  newTmpPath(): string;
   /** Looks at a file without copying it. */
   inspect(uri: string): Promise<FileInspection>;
   /** Returns the path of the copy, in `tmp/`. */
@@ -100,6 +127,8 @@ export interface FileStore {
   /** Replaces the destination when it exists. */
   move(fromPath: string, toPath: string): Promise<void>;
   write(path: string, bytes: Uint8Array): Promise<void>;
+  /** The whole content: for small files only. */
+  read(path: string): Promise<Uint8Array>;
   /** Does nothing when the file is already gone. */
   remove(path: string): void;
   exists(path: string): boolean;
@@ -159,4 +188,65 @@ export interface AudioPlayer {
 export interface Clock {
   /** Milliseconds since 1970. */
   now(): number;
+}
+
+export interface Timer {
+  /** Ends early once it is aborted. Android stops it while the app is in the background. */
+  wait(durationMs: number, signal: AbortSignal): Promise<void>;
+}
+
+/** Albums of free music. Once aborted, a request gives a result that means nothing. */
+export interface Catalog {
+  /** The first page is number 1. */
+  search(
+    text: string,
+    pageNumber: number,
+    signal: AbortSignal,
+  ): Promise<Result<CatalogPage, CatalogProblem>>;
+  openAlbum(
+    albumId: string,
+    signal: AbortSignal,
+  ): Promise<Result<CatalogAlbumDetails, CatalogProblem>>;
+  fileUrl(albumId: string, fileName: string): string;
+  /** A small picture, which every album has. */
+  cover(albumId: string): RemoteImage;
+  /** For the browser. */
+  pageUrl(albumId: string): string;
+}
+
+export type HttpAnswer = {
+  status: number;
+  /** The header `Retry-After`, as it was received. */
+  retryAfter: string | null;
+  body: string;
+};
+
+export interface HttpClient {
+  /** Only over HTTPS, redirections included. Throws without an answer, or when it is cut. */
+  get(url: string, signal: AbortSignal): Promise<HttpAnswer>;
+}
+
+export type FileRequest = {
+  url: string;
+  /** Where the file goes. */
+  path: string;
+  /** The download stops as soon as there is more. */
+  maxBytes: number;
+  /** Called at most 10 times a second. */
+  onProgress?: (receivedBytes: number) => void;
+  signal: AbortSignal;
+};
+
+export type FileRequestFailure =
+  | { code: 'HTTP'; status: number }
+  | { code: 'NETWORK' }
+  | { code: 'TOO_LONG' }
+  | { code: 'DISK_FULL' };
+
+export interface FileDownloader {
+  /**
+   * Writes an answer in a file. Only over HTTPS, redirections included. Leaves nothing behind when it
+   * fails. Once aborted, ends at once, with a result that means nothing.
+   */
+  download(request: FileRequest): Promise<Result<void, FileRequestFailure>>;
 }

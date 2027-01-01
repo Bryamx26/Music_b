@@ -14,6 +14,7 @@ import type { MetadataReader } from '@/domain/ports';
 import type { ServiceDependencies } from '@/services/createServices';
 import { createImportService } from '@/services/importService';
 
+import { createFakeNetwork } from './fakeArchive';
 import { openNodeDatabase } from './nodeDatabase';
 import { openNodeFileHandle } from './nodeFileHandle';
 import { createNodeFileStore } from './nodeFileStore';
@@ -45,19 +46,23 @@ export function createTestLibrary() {
   prepareDatabase(database);
   const files = createNodeFileStore(join(root, 'app'));
   files.prepareFolders();
+  const clock = { now: () => 1_800_000_000_000 };
+  const { archive, ...network } = createFakeNetwork(files, clock);
   const dependencies = {
+    ...network,
     files,
     library: createLibraryReader(database),
     tracks: createTrackRepository(database),
     categories: createCategoryRepository(database),
     settings: createSettingRepository(database),
     metadata: nodeMetadataReader,
-    clock: { now: () => 1_800_000_000_000 },
+    clock,
   } satisfies Omit<ServiceDependencies, 'picker' | 'player'>;
 
   return {
     ...dependencies,
     database,
+    archive,
     importService: createImportService(dependencies),
     /** A file of the phone, as given by the Android picker. */
     sourceFile(name: string, content: Uint8Array): PickedFile {

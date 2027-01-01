@@ -161,7 +161,7 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
     backgroundColor: colors.darkButton,
   },
-  label: { ...textStyles.body, color: colors.night },
+  label: { ...textStyles.body, flexShrink: 1, color: colors.night },
   outlinedPill: { backgroundColor: 'transparent', borderWidth: 1, borderColor: colors.outline },
   whiteLabel: { color: colors.white },
   iconCircle: {

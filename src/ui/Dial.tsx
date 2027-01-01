@@ -126,15 +126,27 @@ function touchPoint({ nativeEvent }: GestureResponderEvent) {
   return { x: nativeEvent.locationX, y: nativeEvent.locationY };
 }
 
-type RingDialProps = { fraction: number; color: string };
+type RingDialProps = {
+  /** From 0 to 1, or `null` when the ring is off. */
+  fraction: number | null;
+  /** Color of the disc in the middle, when there is one. */
+  color?: string;
+  size?: number;
+};
 
-/** Small ring around a disc. Decorative: what it measures is written next to it. */
-export const RingDial = memo(function RingDial({ fraction, color }: RingDialProps) {
+/** Small ring, around a disc or a sign. Decorative: what it measures is written next to it. */
+export const RingDial = memo(function RingDial(props: RingDialProps) {
+  const { fraction, color, size = RING_DIAL_SIZE } = props;
   const paths = useMemo(() => ringDialPaths(fraction), [fraction]);
   const center = RING_DIAL_SIZE / 2;
   return (
-    <Svg width={RING_DIAL_SIZE} height={RING_DIAL_SIZE} accessible={false}>
-      <Circle cx={center} cy={center} r={RING_DISC_RADIUS} fill={color} />
+    <Svg
+      width={size}
+      height={size}
+      viewBox={`0 0 ${RING_DIAL_SIZE} ${RING_DIAL_SIZE}`}
+      accessible={false}
+    >
+      {color && <Circle cx={center} cy={center} r={RING_DISC_RADIUS} fill={color} />}
       <Path d={paths.remaining} stroke={colors.white} strokeOpacity={0.35} strokeWidth={1.4} />
       <Path d={paths.passed} stroke={colors.needle} strokeWidth={1.8} />
     </Svg>

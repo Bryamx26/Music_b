@@ -28,6 +28,8 @@ const ICON_PATHS = {
   },
   plus: { box: 16, stroked: 'M8 2v12M2 8h12' },
   chevronDown: { box: 18, stroked: 'M3 6.5l6 6 6-6' },
+  forward: { box: 18, stroked: 'M7 4l5 5-5 5' },
+  download: { box: 18, stroked: 'M9 2v10M4.5 8L9 12.5 13.5 8M3 16h12' },
   back: { box: 18, stroked: 'M15 9H3M8 4L3 9l5 5' },
   close: { box: 18, stroked: 'M4 4l10 10M14 4L4 14' },
   check: { box: 20, stroked: 'M4 10.5l4.2 4.2L16 6' },

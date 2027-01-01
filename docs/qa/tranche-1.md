@@ -20,13 +20,13 @@
 | # | Gravité | Défaut | Statut |
 |---|---|---|---|
 | D14 | Majeur | Un seul caractère nul faisait perdre tout le titre ou l'artiste | Corrigé |
-| D15 | Mineur | Un MP3 coupé juste après sa première trame, donc sans son, est ajouté | Lot A |
-| D16 | Mineur | Après 10 morceaux illisibles de suite, la lecture s'arrête même si un morceau lisible suit | Lot A |
-| D17 | Mineur | Aléatoire touché dans les derniers centièmes avant un morceau illisible : silence, et l'app croit lire | Lot A |
-| D18 | Mineur | Si Android gèle l'app pendant plus de 10 morceaux : arrêt possible, ou saut dans la liste | Lot A |
-| D19 | Mineur | Nouveau tour dont le premier morceau a perdu son fichier : un morceau peut passer deux fois de suite | Lot A |
-| D20 | Mineur | Une limite absurde dans la base (1 octet) est acceptée. Impossible depuis l'app | Lot A |
-| D21 | Mineur | Sur un écran de 320 px de large, le choix « 500 » dépasse du panneau | Lot A |
+| D15 | Mineur | Un MP3 coupé juste après sa première trame, donc sans son, est ajouté | Corrigé |
+| D16 | Mineur | Après 10 morceaux illisibles de suite, la lecture s'arrête même si un morceau lisible suit | Corrigé |
+| D17 | Mineur | Aléatoire touché dans les derniers centièmes avant un morceau illisible : silence, et l'app croit lire | Corrigé |
+| D18 | Mineur | Si Android gèle l'app pendant plus de 10 morceaux : arrêt possible, ou saut dans la liste | Corrigé |
+| D19 | Mineur | Nouveau tour dont le premier morceau a perdu son fichier : un morceau peut passer deux fois de suite | Corrigé |
+| D20 | Mineur | Une limite absurde dans la base (1 octet) est acceptée. Impossible depuis l'app | Corrigé |
+| D21 | Mineur | Sur un écran de 320 px de large, le choix « 500 » dépasse du panneau | Corrigé |
 
 **Bouton précédent de l'écran verrouillé.** D'après le code d'Android 13 à 16 et de Media3, il reste présent une seule fois, avec la règle des 3 secondes. Sur Android 12 et moins, il passe toujours au morceau précédent.
 

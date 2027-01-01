@@ -15,16 +15,21 @@ import { readTracks, toEntity, type RowOf } from './trackLists';
 const SELECT_FILES = `
   SELECT id, file_path AS filePath, artwork_path AS artworkPath, missing FROM track`;
 
-const SELECT_BY_HASH = `
-  SELECT id, title, file_path AS filePath, missing FROM track WHERE content_hash = ?`;
+const SELECT_KNOWN = 'SELECT id, title, file_path AS filePath, missing FROM track';
+const SELECT_BY_HASH = `${SELECT_KNOWN} WHERE content_hash = ?`;
+const SELECT_BY_SOURCE = `${SELECT_KNOWN} WHERE source = 'archive' AND source_id = ?`;
 
 const INSERT_TRACK = `
   INSERT INTO track (title, artist_id, album_id, genre_id, track_number, duration_ms, format,
-                     size_bytes, file_path, artwork_path, content_hash, source, search_text, added_at)
-  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'import', ?, ?)`;
+                     size_bytes, file_path, artwork_path, content_hash, search_text, added_at,
+                     source, source_id, license_url)
+  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
 
 const REVIVE_TRACK = `
-  UPDATE track SET file_path = ?, artwork_path = ?, missing = 0 WHERE id = ?`;
+  UPDATE track SET file_path = ?, artwork_path = ?, format = ifnull(?, format),
+                   size_bytes = ifnull(?, size_bytes), content_hash = ifnull(?, content_hash),
+                   missing = 0
+  WHERE id = ?`;
 
 const SET_MISSING = 'UPDATE track SET missing = ? WHERE id = ?';
 
@@ -42,20 +47,24 @@ const SELECT_FILES_OF_TRACK = `
 export function createTrackRepository(database: SqlDatabase): TrackRepository {
   const { change, subscribe } = createChangeNotifier(database);
 
+  function findKnown(sql: string, value: string): KnownTrack | null {
+    const row = database.first<RowOf<KnownTrack>>(sql, [value]);
+    return row && toEntity(row);
+  }
+
   return {
     listAll: () => readTracks(database, { type: 'all' }),
 
     listFiles: () => database.all<RowOf<TrackFilesRow>>(SELECT_FILES).map(toEntity),
 
-    findByHash(contentHash) {
-      const row = database.first<RowOf<KnownTrack>>(SELECT_BY_HASH, [contentHash]);
-      return row && toEntity(row);
-    },
+    findByHash: (contentHash) => findKnown(SELECT_BY_HASH, contentHash),
+
+    findBySourceId: (sourceId) => findKnown(SELECT_BY_SOURCE, sourceId),
 
     insert: (track) =>
       change(() => {
         insertTrack(database, track);
-        return database.first<RowOf<KnownTrack>>(SELECT_BY_HASH, [track.contentHash])!.id;
+        return findKnown(SELECT_BY_HASH, track.contentHash)!.id;
       }),
 
     correct: (trackId, tags) => change(() => correctTrack(database, trackId, tags)),
@@ -68,8 +77,17 @@ export function createTrackRepository(database: SqlDatabase): TrackRepository {
         return files;
       }),
 
-    revive: (trackId, { filePath, artworkPath }) =>
-      change(() => database.run(REVIVE_TRACK, [filePath, artworkPath, trackId])),
+    revive: (trackId, { filePath, artworkPath, format, sizeBytes, contentHash }) =>
+      change(() =>
+        database.run(REVIVE_TRACK, [
+          filePath,
+          artworkPath,
+          format ?? null,
+          sizeBytes ?? null,
+          contentHash ?? null,
+          trackId,
+        ]),
+      ),
 
     setMissing(trackIds, isMissing) {
       if (trackIds.length === 0) return;
@@ -103,6 +121,9 @@ function insertTrack(database: SqlDatabase, track: NewTrack): void {
     track.contentHash,
     buildSearchText(track.title, track.artist, track.album),
     track.addedAt,
+    track.catalogOrigin ? 'archive' : 'import',
+    track.catalogOrigin?.sourceId ?? null,
+    track.catalogOrigin?.licenseUrl ?? null,
   ]);
 }
 

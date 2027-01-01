@@ -55,6 +55,10 @@ describe('texts stay readable over the halos (WCAG AA)', () => {
     ['in a row of a list that is being pressed', 'collection', 'pressed', 0],
     ['in a form and in the search', 'form', null, 0],
     ['in the placeholder of a field', 'form', 'field', 0],
+    ['in the catalogue, wherever the list has been scrolled', 'catalog', null, 0],
+    ['in the search field of the catalogue', 'catalog', 'field', 0],
+    ['in the settings, wherever they have been scrolled', 'settings', null, 0],
+    ['in a panel of the settings', 'settings', 'panel', 0],
   ])('gray %s', (_, backdrop, layer, fromHeight) => {
     expect(
       lowestContrast(colors.gray, backdrops[backdrop], layer, fromHeight),
@@ -66,6 +70,8 @@ describe('texts stay readable over the halos (WCAG AA)', () => {
     ['a list', 'collection'],
     ['the import report', 'importReport'],
     ['a form', 'form'],
+    ['the catalogue', 'catalog'],
+    ['the settings', 'settings'],
   ])('alert in a panel of %s', (_, backdrop) => {
     expect(lowestContrast(colors.alert, backdrops[backdrop], 'panel')).toBeGreaterThanOrEqual(
       WCAG_AA,
