@@ -15,6 +15,11 @@ describe('import', () => {
   const importFiles = (...files: PickedFile[]) =>
     library.importService.importFiles(files, () => undefined);
 
+  /** Lower than the choices of the app, so that the files of the tests stay small. */
+  const limitFilesTo = (maxFileBytes: number) => {
+    library.settings.maxFileBytes = () => maxFileBytes;
+  };
+
   const storedFiles = () =>
     (['tmp', 'music', 'artwork'] as const).flatMap((folder) => library.files.listPaths(folder));
 
@@ -67,7 +72,7 @@ describe('import', () => {
   });
 
   it('rejects each unusable file with its reason, and keeps the others', async () => {
-    library.database.run("UPDATE setting SET value = '10000' WHERE key = 'max_file_bytes'");
+    limitFilesTo(10_000);
     const report = await importFiles(
       library.sourceFile('big.wav', buildWavFile(20_000)),
       library.sourceFile('notes.mp3', Buffer.from('not music at all')),
@@ -88,7 +93,7 @@ describe('import', () => {
 
   it('checks the copy when the source hides its size and its content', async () => {
     const big = library.sourceFile('big.wav', buildWavFile(20_000));
-    library.database.run("UPDATE setting SET value = '10000' WHERE key = 'max_file_bytes'");
+    limitFilesTo(10_000);
     const inspect = library.files.inspect;
     library.files.inspect = async (uri) =>
       uri === big.uri ? { sizeBytes: null, header: null } : inspect(uri);
@@ -141,13 +146,13 @@ describe('import', () => {
 
   it('uses the new limit for the next import, and keeps the tracks above it', async () => {
     const big = library.sourceFile('big.wav', buildWavFile(20_000));
-    library.settings.saveMaxFileBytes(10_000);
+    limitFilesTo(10_000);
     expect(addedFiles(await importFiles(big))).toEqual([]);
 
-    library.settings.saveMaxFileBytes(50_000_000);
+    limitFilesTo(50_000_000);
     expect(addedFiles(await importFiles(big))).toHaveLength(1);
 
-    library.settings.saveMaxFileBytes(10_000);
+    limitFilesTo(10_000);
     reconcileLibrary(library);
     expect(library.tracks.listAll()).toMatchObject([{ title: 'big', isMissing: false }]);
   });

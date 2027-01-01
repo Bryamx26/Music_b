@@ -4,12 +4,15 @@ import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { readMetadata } from '@/adapters/musicMetadataReader';
+import { createCategoryRepository } from '@/data/categoryRepository';
+import { createLibraryReader } from '@/data/libraryReader';
 import { prepareDatabase } from '@/data/migrations';
 import { createSettingRepository } from '@/data/settingRepository';
 import { createTrackRepository } from '@/data/trackRepository';
 import type { PickedFile } from '@/domain/importReport';
 import type { MetadataReader } from '@/domain/ports';
-import { createImportService, type ImportDependencies } from '@/services/importService';
+import type { ServiceDependencies } from '@/services/createServices';
+import { createImportService } from '@/services/importService';
 
 import { openNodeDatabase } from './nodeDatabase';
 import { openNodeFileHandle } from './nodeFileHandle';
@@ -44,11 +47,13 @@ export function createTestLibrary() {
   files.prepareFolders();
   const dependencies = {
     files,
+    library: createLibraryReader(database),
     tracks: createTrackRepository(database),
+    categories: createCategoryRepository(database),
     settings: createSettingRepository(database),
     metadata: nodeMetadataReader,
     clock: { now: () => 1_800_000_000_000 },
-  } satisfies ImportDependencies;
+  } satisfies Omit<ServiceDependencies, 'picker' | 'player'>;
 
   return {
     ...dependencies,
