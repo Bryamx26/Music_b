@@ -2,8 +2,7 @@
 
 - **Mode :** Express
 - **Étapes 1 à 8 :** validées le 1er janvier 2027
-- **Étape en cours :** 9. Tranche 0 acceptée et essayée sur le téléphone, à fusionner par Bryam
-- **Suite :** tranche 1, importer et écouter
+- **Étape en cours :** 9, tranche 1 (importer et écouter). Tranche 0 livrée, risques R1 et R2 levés
 - **Maquettes :** `docs/08-maquettes.png`
 
 ## Décisions de Bryam
@@ -20,6 +19,8 @@
 - Nom provisoire : Music_b, dans une seule variable.
 - Dépôt public `Bryamx26/Music_b`, une pull request par tranche, code en anglais.
 - Après le squelette : importer et écouter d'abord.
+- À la réouverture, aucun morceau n'est chargé : Bryam choisit.
+- Icône : le cadran et son aiguille, sans le nom.
 - Usages : marche, transport, sport, voiture comme passager, maison.
 
 ## Changement après validation
