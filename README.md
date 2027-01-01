@@ -23,4 +23,5 @@ Ni compte, ni publicité, ni statistiques.
 | Données, architecture, technologies | [4](docs/04-modele-donnees.md), [5](docs/05-architecture.md), [6](docs/06-technologies.md) |
 | Catalogue et sécurité | [7a](docs/07-contrat-catalogue.md), [7b](docs/07-securite.md) |
 | Design et front | [design.md](design.md), [8](docs/08-architecture-front.md) |
+| Plan, contrôles et exploitation | [9](docs/09-plan.md), [QA](docs/qa), [10](docs/10-exploitation.md) |
 | Décisions | [docs/adr](docs/adr) |

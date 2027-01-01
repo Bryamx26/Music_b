@@ -4,8 +4,8 @@ Une branche et une pull request par tranche. Bryam fusionne.
 
 | Tranche | Contenu | UC | Statut |
 |---|---|---|---|
-| 0. Squelette | Base, thème, import et lecture simples, CI, APK. Teste R1, R2 et R3 | | En cours |
-| 1. Importer et écouter | Bilan complet, limites, lecteur complet, aléatoire, répétition | 02, 06 | À faire |
+| 0. Squelette | Base, thème, import et lecture simples, CI, APK. Teste R1, R2 et R3 | | Acceptée, à fusionner |
+| 1. Importer et écouter | Bilan complet, limites, lecteur complet, aléatoire, répétition, APK signé avec la vraie clé, défauts D3 à D8 et D10 à D13 | 02, 06 | À faire |
 | 2. Ma musique | Genres, artistes, albums, recherche | 03 | À faire |
 | 3. Catégories | Créer, ranger, couleurs, écran d'une catégorie | 04 | À faire |
 | 4. Corriger et supprimer | Feuille d'options, correction, nettoyage | 07 | À faire |
