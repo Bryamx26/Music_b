@@ -34,6 +34,7 @@ export function fitsInFreeSpace(sizeBytes: number, freeBytes: number): boolean {
 }
 
 export function parseMaxFileBytes(setting: string | null): number {
-  const bytes = Number(setting);
-  return Number.isSafeInteger(bytes) && bytes > 0 ? bytes : DEFAULT_MAX_FILE_BYTES;
+  return (
+    MAX_FILE_BYTES_CHOICES.find((choice) => String(choice) === setting) ?? DEFAULT_MAX_FILE_BYTES
+  );
 }
