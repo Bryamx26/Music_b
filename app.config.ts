@@ -20,6 +20,9 @@ const BLOCKED_PERMISSIONS = [
   'android.permission.WRITE_EXTERNAL_STORAGE',
 ];
 
+/** Android refuses an update with a lower code. The CI gives its run number, which always grows. */
+const versionCode = Number(process.env.ANDROID_VERSION_CODE ?? 1);
+
 const config: ExpoConfig = {
   name: APP.name,
   slug: 'musique',
@@ -32,7 +35,7 @@ const config: ExpoConfig = {
   icon: './assets/icon/icon.png',
   android: {
     package: APP.androidPackage,
-    versionCode: 1,
+    versionCode,
     adaptiveIcon: {
       foregroundImage: './assets/icon/foreground.png',
       backgroundImage: './assets/icon/background.png',

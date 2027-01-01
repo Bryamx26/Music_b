@@ -54,6 +54,8 @@ jobs:
     timeout-minutes: 60
     env:
       ANDROID_KEY_ALIAS: musique
+      # Read by app.config.ts. Renaming this file restarts the count: Android would refuse the updates.
+      ANDROID_VERSION_CODE: ${{ github.run_number }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -68,12 +70,13 @@ jobs:
       - name: Generate the Android project
         run: npx expo prebuild --platform android --no-install
 
-      # After the prebuild: the Gradle cache key depends on the generated files.
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: '17'
           cache: gradle
+          # Not the generated Gradle files: they hold the version code, which changes with each run.
+          cache-dependency-path: package-lock.json
 
       # GitHub gives no secrets to pull requests from forks: their APK keeps the debug key.
       - name: Prepare the signing key
