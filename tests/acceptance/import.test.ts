@@ -187,11 +187,7 @@ describe('importing files', () => {
       expect(app.files.listPaths('music')).toHaveLength(1);
     });
 
-    // DEFECT: both imports look for the duplicate before either has written its row. The slower one
-    // fails on the UNIQUE constraint, then trackStorage deletes "its" file, which is the file of the
-    // track just added: the music is lost, and the library still shows it as available.
-    // No screen can start two imports today: only useImport.ts, a hook, prevents it.
-    it.failing('S0-03 when two imports of it run at the same time, without losing it', async () => {
+    it('S0-03 when two imports of it run at the same time, without losing it', async () => {
       const file = wav('Jam.wav', 8000);
       await Promise.all([app.importFiles(file), app.importFiles({ ...file, name: 'Copie.wav' })]);
 

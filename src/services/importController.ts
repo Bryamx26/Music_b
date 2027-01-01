@@ -12,7 +12,10 @@ export type ImportState =
 
 export type ImportController = {
   store: StoreApi<ImportState>;
-  /** Lets the user choose files, then imports them in the background. Returns how many were chosen. */
+  /**
+   * Lets the user choose files, then imports them in the background. Returns how many were chosen:
+   * none when the picker is already open or an import is running, as there is only one at a time.
+   */
   pickAndImport(): Promise<Result<number, 'PICKER_FAILED'>>;
 };
 
@@ -21,25 +24,32 @@ export function createImportController(
   importService: ImportService,
 ): ImportController {
   const store = createStore<ImportState>(() => ({ status: 'idle' }));
+  let isPickerOpen = false;
+
+  const showProgress = (progress: ImportProgress) =>
+    store.setState({ status: 'running', progress }, true);
 
   async function pick(): Promise<Result<PickedFile[], 'PICKER_FAILED'>> {
+    isPickerOpen = true;
     try {
       return ok(await picker.pickAudioFiles());
     } catch {
       return fail('PICKER_FAILED');
+    } finally {
+      isPickerOpen = false;
     }
   }
 
   async function run(files: readonly PickedFile[]): Promise<void> {
-    const report = await importService.importFiles(files, (progress) =>
-      store.setState({ status: 'running', progress }, true),
-    );
+    showProgress({ doneCount: 0, totalCount: files.length });
+    const report = await importService.importFiles(files, showProgress);
     store.setState({ status: 'done', report }, true);
   }
 
   return {
     store,
     async pickAndImport() {
+      if (isPickerOpen || store.getState().status === 'running') return ok(0);
       const picked = await pick();
       if (!picked.ok) return picked;
       if (picked.value.length > 0) void run(picked.value);

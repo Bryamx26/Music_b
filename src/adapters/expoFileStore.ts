@@ -40,6 +40,8 @@ export function createExpoFileStore(): FileStore {
 
     remove,
 
+    exists: (path) => fileAt(path).exists,
+
     listPaths: (folder) =>
       folderAt(folder)
         .list()

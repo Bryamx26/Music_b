@@ -147,10 +147,7 @@ describe('the screens', () => {
     }
   });
 
-  // DEFECT: while the picker opens, a second tap asks for a second one, which Android refuses
-  // (PickingInProgressException). The library then says "Le choix des fichiers ne s’ouvre pas.
-  // Réessaie." although it has opened, and still says it after the files have been imported.
-  it.failing('UC-02 does not announce a failure after a double tap on "Importer"', async () => {
+  it('UC-02 does not announce a failure after a double tap on "Importer"', async () => {
     let choose: ((files: PickedFile[]) => void) | null = null;
     pickAudioFiles = () =>
       new Promise((resolve, reject) => {

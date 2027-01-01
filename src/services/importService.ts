@@ -21,7 +21,10 @@ export type ImportDependencies = TrackStorageDependencies & {
 };
 
 export type ImportService = {
-  /** Imports the files one after the other. A failure concerns its own file only. */
+  /**
+   * Imports the files one after the other, once the imports already asked for are over. A failure
+   * concerns its own file only, except a phone that is full: the files that remain are left aside.
+   */
   importFiles(
     files: readonly PickedFile[],
     onProgress: (progress: ImportProgress) => void,
@@ -33,15 +36,31 @@ type ImportResult = Result<{ sizeBytes: number }, ImportRejection>;
 export function createImportService(dependencies: ImportDependencies): ImportService {
   const { files, metadata, tracks, settings } = dependencies;
   const storage = createTrackStorage(dependencies);
+  let previousImport: Promise<unknown> = Promise.resolve();
 
-  async function importFiles(
+  /** Two imports at once could both miss that they hold the same file. */
+  function importFiles(
+    pickedFiles: readonly PickedFile[],
+    onProgress: (progress: ImportProgress) => void,
+  ): Promise<ImportReport> {
+    const currentImport = previousImport.then(() => importOneByOne(pickedFiles, onProgress));
+    previousImport = currentImport.catch(() => undefined);
+    return currentImport;
+  }
+
+  async function importOneByOne(
     pickedFiles: readonly PickedFile[],
     onProgress: (progress: ImportProgress) => void,
   ): Promise<ImportReport> {
     const outcomes: ImportOutcome[] = [];
+    let isPhoneFull = false;
     for (const { name, uri } of pickedFiles) {
       onProgress({ doneCount: outcomes.length, totalCount: pickedFiles.length });
-      outcomes.push(toOutcome(name, await importFile(name, uri)));
+      const result: ImportResult = isPhoneFull
+        ? fail({ code: 'NO_SPACE' })
+        : await importFile(name, uri);
+      isPhoneFull = !result.ok && result.problem.code === 'NO_SPACE';
+      outcomes.push(toOutcome(name, result));
     }
     return { outcomes };
   }
@@ -74,7 +93,7 @@ export function createImportService(dependencies: ImportDependencies): ImportSer
 
     const contentHash = await files.hash(copy.tmpPath);
     const knownTrack = tracks.findByHash(contentHash);
-    if (knownTrack && !knownTrack.isMissing) {
+    if (knownTrack && !knownTrack.isMissing && files.exists(knownTrack.filePath)) {
       return fail({ code: 'DUPLICATE', existingTitle: knownTrack.title });
     }
 

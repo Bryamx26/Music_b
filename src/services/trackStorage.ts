@@ -16,8 +16,11 @@ export type CheckedCopy = {
 };
 
 export type TrackStorage = {
-  /** Moves the copy into the library, then writes its row. Leaves nothing behind when it fails. */
-  store(copy: CheckedCopy, metadata: AudioMetadata, missingTrack: KnownTrack | null): Promise<void>;
+  /**
+   * Moves the copy into the library, then writes its row. Leaves nothing behind when it fails.
+   * A track that has lost its file keeps its row, and gets this copy.
+   */
+  store(copy: CheckedCopy, metadata: AudioMetadata, lostTrack: KnownTrack | null): Promise<void>;
 };
 
 export type TrackStorageDependencies = {
@@ -32,7 +35,7 @@ export function createTrackStorage(dependencies: TrackStorageDependencies): Trac
   async function store(
     copy: CheckedCopy,
     metadata: AudioMetadata,
-    missingTrack: KnownTrack | null,
+    lostTrack: KnownTrack | null,
   ): Promise<void> {
     const { artwork } = metadata;
     const trackFiles: TrackFiles = {
@@ -41,10 +44,12 @@ export function createTrackStorage(dependencies: TrackStorageDependencies): Trac
     };
     try {
       await writeFiles(copy, artwork, trackFiles);
-      if (missingTrack) tracks.revive(missingTrack.id, trackFiles);
+      if (lostTrack) tracks.revive(lostTrack.id, trackFiles);
       else insertTrack(copy, metadata, trackFiles);
     } catch (error) {
-      removeFiles(trackFiles);
+      // The paths come from the content: they may be those of a track added in the meantime.
+      const isStoredByAnother = !lostTrack && tracks.findByHash(copy.contentHash) !== null;
+      if (!isStoredByAnother) removeFiles(trackFiles);
       throw error;
     }
   }

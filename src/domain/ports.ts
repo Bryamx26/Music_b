@@ -40,6 +40,7 @@ export interface FileStore {
   write(path: string, bytes: Uint8Array): Promise<void>;
   /** Does nothing when the file is already gone. */
   remove(path: string): void;
+  exists(path: string): boolean;
   listPaths(folder: Folder): string[];
   toUri(path: string): string;
 }

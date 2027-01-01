@@ -52,6 +52,7 @@ export function createNodeFileStore(root: string): NodeFileStore {
     move: async (fromPath, toPath) => renameSync(absolute(fromPath), absolute(toPath)),
     write: async (path, bytes) => writeFileSync(absolute(path), bytes),
     remove: (path) => rmSync(absolute(path), { force: true }),
+    exists: (path) => existsSync(absolute(path)),
     listPaths: (folder) =>
       existsSync(absolute(folder))
         ? readdirSync(absolute(folder)).map((name) => `${folder}/${name}`)
