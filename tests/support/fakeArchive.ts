@@ -13,6 +13,8 @@ export type FakeAlbum = {
   /** Besides the title and the license, which are always there. */
   metadata?: Record<string, unknown>;
   files: readonly FakeFile[];
+  /** The small picture shown in the lists. */
+  thumbnail?: Uint8Array;
 };
 
 const ORIGIN = 'https://archive.org';
@@ -43,6 +45,7 @@ export function createFakeArchive(files: FileStore) {
         const path = [album.id, ...name.split('/')].map(encodeURIComponent).join('/');
         contents.set(`${ORIGIN}/download/${path}`, content);
       }
+      if (album.thumbnail) contents.set(`${ORIGIN}/services/img/${album.id}`, album.thumbnail);
     },
 
     /** What the album screen asks for, without the network. */
