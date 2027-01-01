@@ -20,8 +20,7 @@ export const TRACK_JOINS = `
   LEFT JOIN artist ON artist.id = track.artist_id
   LEFT JOIN album ON album.id = track.album_id`;
 
-const IN_CATEGORY = 'track.id IN (SELECT track_id FROM track_category WHERE category_id = ?)';
-const NOT_IN_CATEGORY = IN_CATEGORY.replace(' IN ', ' NOT IN ');
+const TRACKS_OF_CATEGORY = '(SELECT track_id FROM track_category WHERE category_id = ?)';
 const HOLDS_WORD = `track.search_text LIKE ? ESCAPE '\\'`;
 
 const WHOLE_LIST: Page = { offset: 0, limit: -1 };
@@ -47,7 +46,7 @@ export function filterOf(list: TrackList): TrackFilter {
     case 'all':
       return { condition: 'true', params: [] };
     case 'category':
-      return { condition: IN_CATEGORY, params: [list.id] };
+      return { condition: `track.id IN ${TRACKS_OF_CATEGORY}`, params: [list.id] };
     case 'genre':
       return { condition: 'track.genre_id IS ?', params: [list.id] };
     case 'artist':
@@ -58,7 +57,7 @@ export function filterOf(list: TrackList): TrackFilter {
       return holdingWords(list.text);
     case 'outside':
       return both(
-        { condition: NOT_IN_CATEGORY, params: [list.categoryId] },
+        { condition: `track.id NOT IN ${TRACKS_OF_CATEGORY}`, params: [list.categoryId] },
         holdingWords(list.text),
       );
   }

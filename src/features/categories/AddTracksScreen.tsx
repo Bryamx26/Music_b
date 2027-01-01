@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Keyboard, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { formatClock } from '@/domain/time';
@@ -30,6 +30,8 @@ export function AddTracksScreen() {
   if (!category) return <Backdrop halos={backdrops.form} />;
 
   const toggle = (trackId: number) => {
+    // It hides the button that adds them.
+    Keyboard.dismiss();
     const ids = new Set(checkedIds);
     if (!ids.delete(trackId)) ids.add(trackId);
     setCheckedIds(ids);

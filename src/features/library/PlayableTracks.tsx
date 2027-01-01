@@ -1,4 +1,5 @@
 import { useCallback, useState, type ReactElement } from 'react';
+import { Keyboard } from 'react-native';
 
 import type { TrackList } from '@/domain/collection';
 import type { Track } from '@/domain/track';
@@ -22,11 +23,17 @@ export function PlayableTracks({ list, header, empty }: PlayableTracksProps) {
 
   const openTrack = useCallback(
     ({ id, isMissing }: Track) => {
+      Keyboard.dismiss();
       if (isMissing) void startImport();
       else launcher.playFrom(list, id);
     },
     [launcher, list, startImport],
   );
+
+  const openOptions = useCallback((trackId: number) => {
+    Keyboard.dismiss();
+    setOptionsTrackId(trackId);
+  }, []);
 
   return (
     <>
@@ -45,7 +52,7 @@ export function PlayableTracks({ list, header, empty }: PlayableTracksProps) {
             track={track}
             isCurrent={track.id === currentTrackId}
             onOpen={openTrack}
-            onOpenOptions={setOptionsTrackId}
+            onOpenOptions={openOptions}
           />
         )}
       />
