@@ -1,3 +1,4 @@
+import type { Credit } from '../domain/catalog';
 import type { Category, CategoryChoice } from '../domain/category';
 import {
   HEADER_TICK_COUNT,
@@ -15,6 +16,7 @@ import {
   TITLE_ORDER,
   TRACK_COLUMNS,
   TRACK_JOINS,
+  WHOLE_LIST,
   filterOf,
   readTracks,
   toEntity,
@@ -101,6 +103,20 @@ const SELECT_CATEGORIES = `
   GROUP BY category.id
   ORDER BY category.created_at, category.id`;
 
+/** One pass over the wanted files: each of them is looked for with the two unique indexes. */
+const SELECT_CATALOG_TRACKS = `
+  SELECT wanted.value ->> 'sourceId' AS sourceId, track.id AS trackId
+  FROM json_each(?) AS wanted
+  JOIN track ON track.content_hash = wanted.value ->> 'md5'
+    OR (track.source = 'archive' AND track.source_id = wanted.value ->> 'sourceId')
+  WHERE track.missing = 0`;
+
+const SELECT_CREDITS = `
+  SELECT track.id AS trackId, track.title, artist.name AS artist, track.source_id AS sourceId,
+         track.license_url AS licenseUrl
+  FROM track LEFT JOIN artist ON artist.id = track.artist_id
+  WHERE track.source = 'archive' ORDER BY ${TITLE_ORDER} LIMIT ? OFFSET ?`;
+
 export function createLibraryReader(database: SqlDatabase): LibraryReader {
   /** `null` when the category, the genre, the artist or the album is gone. */
   function findNames(collection: Collection): CollectionNames | null {
@@ -162,5 +178,21 @@ export function createLibraryReader(database: SqlDatabase): LibraryReader {
           ...category,
           isHoldingAll: trackIds.length > 0 && heldCount === trackIds.length,
         })),
+
+    findCatalogTracks(files) {
+      const wanted = files.map(({ sourceId, md5 }) => ({ sourceId, md5 }));
+      const rows = database.all<{ sourceId: string; trackId: number }>(SELECT_CATALOG_TRACKS, [
+        JSON.stringify(wanted),
+      ]);
+      return new Map(rows.map(({ sourceId, trackId }) => [sourceId, trackId]));
+    },
+
+    listCredits: ({ offset, limit } = WHOLE_LIST) =>
+      database.all<Credit>(SELECT_CREDITS, [limit, offset]),
+
+    musicBytes: () =>
+      database.first<{ bytes: number }>(
+        'SELECT total(size_bytes) AS bytes FROM track WHERE missing = 0',
+      )!.bytes,
   };
 }

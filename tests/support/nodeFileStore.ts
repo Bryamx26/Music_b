@@ -24,7 +24,12 @@ export type NodeFileStore = FileStore & { setFreeBytes(bytes: number): void };
 export function createNodeFileStore(root: string): NodeFileStore {
   const absolute = (path: string) => join(root, path);
   let freeBytes = 50_000_000_000;
-  let copyCount = 0;
+  let tmpCount = 0;
+
+  function newTmpPath() {
+    tmpCount += 1;
+    return `${FOLDERS.tmp}/copy-${tmpCount}`;
+  }
 
   return {
     setFreeBytes(bytes) {
@@ -33,6 +38,8 @@ export function createNodeFileStore(root: string): NodeFileStore {
     prepareFolders: () =>
       Object.values(FOLDERS).forEach((folder) => mkdirSync(absolute(folder), { recursive: true })),
     freeBytes: () => freeBytes,
+    totalBytes: () => 128_000_000_000,
+    newTmpPath,
     async inspect(uri) {
       const handle = openNodeFileHandle(fileURLToPath(uri));
       const header = await handle.readBytes(HEADER_BYTE_COUNT);
@@ -40,8 +47,7 @@ export function createNodeFileStore(root: string): NodeFileStore {
       return { sizeBytes: handle.size, header };
     },
     async copyToTmp(sourceUri) {
-      copyCount += 1;
-      const path = `${FOLDERS.tmp}/copy-${copyCount}`;
+      const path = newTmpPath();
       copyFileSync(fileURLToPath(sourceUri), absolute(path));
       return path;
     },
@@ -51,6 +57,7 @@ export function createNodeFileStore(root: string): NodeFileStore {
         .digest('hex'),
     move: async (fromPath, toPath) => renameSync(absolute(fromPath), absolute(toPath)),
     write: async (path, bytes) => writeFileSync(absolute(path), bytes),
+    read: async (path) => readFileSync(absolute(path)),
     remove: (path) => rmSync(absolute(path), { force: true }),
     exists: (path) => existsSync(absolute(path)),
     listPaths: (folder) =>

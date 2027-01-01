@@ -23,7 +23,7 @@ export const TRACK_JOINS = `
 const TRACKS_OF_CATEGORY = '(SELECT track_id FROM track_category WHERE category_id = ?)';
 const HOLDS_WORD = `track.search_text LIKE ? ESCAPE '\\'`;
 
-const WHOLE_LIST: Page = { offset: 0, limit: -1 };
+export const WHOLE_LIST: Page = { offset: 0, limit: -1 };
 
 /** Which tracks a list holds: a condition on the table `track`, and its parameters. */
 export type TrackFilter = { condition: string; params: SqlValue[] };

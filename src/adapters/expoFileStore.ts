@@ -7,7 +7,12 @@ import { FOLDERS } from '../domain/storage';
 
 export function createExpoFileStore(): FileStore {
   const rootUri = Paths.document.uri.replace(/\/*$/, '/');
-  let copyCount = 0;
+  let tmpCount = 0;
+
+  function newTmpPath(): string {
+    tmpCount += 1;
+    return `${FOLDERS.tmp}/${Date.now()}-${tmpCount}`;
+  }
 
   return {
     prepareFolders() {
@@ -18,11 +23,14 @@ export function createExpoFileStore(): FileStore {
 
     freeBytes: () => Paths.availableDiskSpace,
 
+    totalBytes: () => Paths.totalDiskSpace,
+
+    newTmpPath,
+
     inspect,
 
     async copyToTmp(sourceUri) {
-      copyCount += 1;
-      const path = `${FOLDERS.tmp}/${Date.now()}-${copyCount}`;
+      const path = newTmpPath();
       try {
         await new File(sourceUri).copy(fileAt(path));
         return path;
@@ -37,6 +45,8 @@ export function createExpoFileStore(): FileStore {
     move: (fromPath, toPath) => fileAt(fromPath).move(fileAt(toPath), { overwrite: true }),
 
     write: (path, bytes) => fileAt(path).write(bytes),
+
+    read: (path) => fileAt(path).bytes(),
 
     remove,
 

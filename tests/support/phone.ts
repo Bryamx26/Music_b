@@ -13,6 +13,7 @@ import type { FileStore } from '@/domain/ports';
 import { createImportService } from '@/services/importService';
 import { reconcileLibrary } from '@/services/reconciliationService';
 
+import { createFakeNetwork } from './fakeArchive';
 import { openNodeDatabase } from './nodeDatabase';
 import { createNodeFileStore } from './nodeFileStore';
 import { nodeMetadataReader } from './testLibrary';
@@ -60,19 +61,23 @@ export function createPhone() {
       const files = { ...nodeFiles, ...change(nodeFiles) };
       const tracks = createTrackRepository(database);
       reconcileLibrary({ files, tracks });
+      const clock = { now: () => 1_800_000_000_000 };
+      const { archive, ...network } = createFakeNetwork(files, clock);
       const dependencies = {
+        ...network,
         files,
         library: createLibraryReader(database),
         tracks,
         categories: createCategoryRepository(database),
         settings: createSettingRepository(database),
         metadata: nodeMetadataReader,
-        clock: { now: () => 1_800_000_000_000 },
+        clock,
       };
       const importService = createImportService(dependencies);
       return {
         ...dependencies,
         database,
+        archive,
         importFiles: (...picked: PickedFile[]) =>
           importService.importFiles(picked, () => undefined),
         kill: () => database.close(),
