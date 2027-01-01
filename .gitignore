@@ -1,0 +1,13 @@
+node_modules/
+.expo/
+dist/
+android/
+ios/
+coverage/
+*.apk
+*.keystore
+*.jks
+.env
+.env.*
+!.env.example
+.DS_Store
