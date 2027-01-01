@@ -84,6 +84,4 @@ export interface AudioPlayer {
 export interface Clock {
   /** Milliseconds since 1970. */
   now(): number;
-  /** Milliseconds from an arbitrary start, for measuring a duration. */
-  elapsed(): number;
 }

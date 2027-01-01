@@ -38,9 +38,6 @@ export const STRINGS = {
     originalsKept: (freeableBytes: number) =>
       `Tes fichiers d’origine sont toujours à leur place. Garde-les en sauvegarde, ou supprime-les pour libérer ${formatMegabytes(freeableBytes)}.`,
     finish: 'Terminer',
-    timingsHeading: 'Mesures de test',
-    timings: (hash: string, metadata: string) => `empreinte ${hash}, infos ${metadata}`,
-    notMeasured: 'non mesuré',
   },
 
   failure: {

@@ -1,4 +1,3 @@
-import { APP } from '@config/app';
 import { useRouter } from 'expo-router';
 import { useEffect } from 'react';
 import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
@@ -17,7 +16,6 @@ import { CountTile } from '@/ui/CountTile';
 import { LinearDial } from '@/ui/Dial';
 import { backdrops, colors, spacing, textStyles, tiles } from '@/ui/theme';
 
-import { ImportTimings } from './ImportTimings';
 import { RejectedFiles } from './RejectedFiles';
 import { useImportState } from './useImport';
 
@@ -85,7 +83,6 @@ function FinishedImport({ report, onFinish }: { report: ImportReport; onFinish: 
         />
       </View>
       {rejected.length > 0 && <RejectedFiles files={rejected} />}
-      {APP.showImportDiagnostics && <ImportTimings outcomes={report.outcomes} />}
       <View style={styles.footer}>
         {added.length > 0 && <Text style={styles.note}>{originalsKept(freeableBytes)}</Text>}
         <Button label={finish} onPress={onFinish} style={styles.finish} />

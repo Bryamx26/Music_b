@@ -14,13 +14,7 @@ export type ImportRejection =
   | { code: 'COPY_FAILED' }
   | { code: 'UNEXPECTED' };
 
-/** Measures for risks R1 and R2 of docs/06-technologies.md. `null` when the step was not reached. */
-export type ImportTimings = {
-  hashMs: number | null;
-  metadataMs: number | null;
-};
-
-export type ImportOutcome = { fileName: string; timings: ImportTimings } & (
+export type ImportOutcome = { fileName: string } & (
   { status: 'added'; sizeBytes: number } | { status: 'rejected'; rejection: ImportRejection }
 );
 
