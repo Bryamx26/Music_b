@@ -1,41 +1,25 @@
-import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 
 import { DotNumber } from './DotNumber';
-import { radii, textStyles, type Tile } from './theme';
+import { radii, textStyles, type TileColors } from './theme';
+import { TileLight } from './TileLight';
 
-type CountTileProps = { count: number; label: string; tile: Tile };
+type CountTileProps = { count: number; label: string; tile: TileColors };
 
 const NUMBER_SIZE = 92;
 /** A tile is half a screen wide: three digits only fit at the smallest readable size. */
 const NUMBER_SIZE_FROM_100 = 84;
 
+const HALO = { opacity: 1, centerX: 72, centerY: 62, radiusX: 54, radiusY: 52 };
+
 export function CountTile({ count, label, tile }: CountTileProps) {
-  const [size, setSize] = useState({ width: 0, height: 0 });
   return (
     <View
       style={[styles.tile, { backgroundColor: tile.base }]}
-      onLayout={({ nativeEvent }) => setSize(nativeEvent.layout)}
       accessible
       accessibilityLabel={`${count} ${label}`}
     >
-      <Svg style={StyleSheet.absoluteFill} width={size.width} height={size.height}>
-        <Defs>
-          <RadialGradient
-            id="halo"
-            gradientUnits="userSpaceOnUse"
-            cx={size.width * 0.72}
-            cy={size.height * 0.62}
-            rx={95}
-            ry={72}
-          >
-            <Stop offset="0" stopColor={tile.halo} />
-            <Stop offset="1" stopColor={tile.halo} stopOpacity={0} />
-          </RadialGradient>
-        </Defs>
-        <Rect width={size.width} height={size.height} fill="url(#halo)" />
-      </Svg>
+      <TileLight glows={[{ ...HALO, color: tile.halo }]} />
       <DotNumber
         value={String(count)}
         size={count < 100 ? NUMBER_SIZE : NUMBER_SIZE_FROM_100}

@@ -1,8 +1,8 @@
-import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 
 import { Icon, type IconName } from './Icon';
-import { MIN_TOUCH_SIZE, colors, textStyles } from './theme';
+import { MIN_TOUCH_SIZE, colors, textStyles, type TileColors } from './theme';
+import { useFocusOutline } from './useFocusOutline';
 
 const CHOICE_SIZE = 72;
 /** From there, three digits would leave the circle. */
@@ -12,26 +12,39 @@ type ButtonProps = {
   label: string;
   onPress: () => void;
   icon?: IconName;
+  isOutlined?: boolean;
+  /** When an outlined button is drawn on a tile. */
+  tile?: TileColors;
+  disabled?: boolean;
   style?: ViewStyle;
 };
 
-/** White pill, or dark pill ending with a white circle that holds the icon. */
-export function Button({ label, onPress, icon, style }: ButtonProps) {
+/** White or outlined pill, or dark pill ending with a white circle that holds the icon. */
+export function Button(props: ButtonProps) {
+  const { label, onPress, icon, isOutlined = false, tile, disabled = false, style } = props;
+  const isTextWhite = isOutlined || icon !== undefined;
   const focus = useFocusOutline();
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityState={{ disabled }}
+      disabled={disabled}
       onPress={onPress}
       {...focus.handlers}
       style={({ pressed }) => [
         styles.pill,
         icon && styles.pillWithIcon,
+        isOutlined && styles.outlinedPill,
+        tile && { borderColor: tile.outline },
         pressed && styles.pressed,
+        disabled && styles.disabled,
         focus.style,
         style,
       ]}
     >
-      <Text style={[styles.label, icon && styles.labelWithIcon]}>{label}</Text>
+      <Text style={[styles.label, isTextWhite && styles.whiteLabel, tile && { color: tile.text }]}>
+        {label}
+      </Text>
       {icon && (
         <View style={styles.iconCircle}>
           <Icon name={icon} size={16} color={colors.night} />
@@ -48,7 +61,9 @@ type IconButtonProps = {
   size?: number;
   iconSize?: number;
   /** `on` marks an option in use. `white` is for the main button of a screen. */
-  variant?: 'plain' | 'outlined' | 'on' | 'white';
+  variant?: 'plain' | 'outlined' | 'soft' | 'on' | 'white';
+  /** When the button is drawn on a tile. */
+  tile?: TileColors;
   disabled?: boolean;
   /** Makes it a switch for screen readers, which say its state. */
   isChecked?: boolean;
@@ -57,7 +72,7 @@ type IconButtonProps = {
 /** Circle with an icon. Its label is only read by screen readers. */
 export function IconButton(props: IconButtonProps) {
   const { icon, label, onPress, size = MIN_TOUCH_SIZE, iconSize = size / 2 } = props;
-  const { variant = 'plain', disabled = false, isChecked } = props;
+  const { variant = 'plain', tile, disabled = false, isChecked } = props;
   const isWhite = variant === 'on' || variant === 'white';
   const focus = useFocusOutline();
   return (
@@ -72,6 +87,8 @@ export function IconButton(props: IconButtonProps) {
         styles.circle,
         { width: size, height: size, borderRadius: size / 2 },
         variant === 'outlined' && styles.outlined,
+        tile && { borderColor: tile.outline },
+        variant === 'soft' && styles.soft,
         isWhite && styles.white,
         variant === 'white' && styles.glowing,
         pressed && styles.pressed,
@@ -79,7 +96,11 @@ export function IconButton(props: IconButtonProps) {
         focus.style,
       ]}
     >
-      <Icon name={icon} size={iconSize} color={isWhite ? colors.night : colors.white} />
+      <Icon
+        name={icon}
+        size={iconSize}
+        color={isWhite ? colors.night : (tile?.text ?? colors.white)}
+      />
     </Pressable>
   );
 }
@@ -111,6 +132,8 @@ export function ChoiceButton({ text, label, isChosen, onPress }: ChoiceButtonPro
       ]}
     >
       <Text
+        adjustsFontSizeToFit
+        numberOfLines={1}
         maxFontSizeMultiplier={LARGEST_CHOICE_SCALE}
         style={[styles.choiceText, isChosen && styles.chosenText]}
       >
@@ -118,15 +141,6 @@ export function ChoiceButton({ text, label, isChosen, onPress }: ChoiceButtonPro
       </Text>
     </Pressable>
   );
-}
-
-/** Keyboard and switch users see which button is selected. */
-function useFocusOutline() {
-  const [isFocused, setIsFocused] = useState(false);
-  return {
-    handlers: { onFocus: () => setIsFocused(true), onBlur: () => setIsFocused(false) },
-    style: isFocused && styles.focused,
-  };
 }
 
 const styles = StyleSheet.create({
@@ -148,7 +162,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.darkButton,
   },
   label: { ...textStyles.body, color: colors.night },
-  labelWithIcon: { color: colors.white },
+  outlinedPill: { backgroundColor: 'transparent', borderWidth: 1, borderColor: colors.outline },
+  whiteLabel: { color: colors.white },
   iconCircle: {
     width: 38,
     height: 38,
@@ -159,12 +174,18 @@ const styles = StyleSheet.create({
   },
   circle: { alignItems: 'center', justifyContent: 'center' },
   outlined: { borderWidth: 1, borderColor: colors.outline },
+  soft: { backgroundColor: colors.softButton },
   white: { backgroundColor: colors.white },
   glowing: { boxShadow: `0 0 36px ${colors.playGlow}` },
-  choice: { width: CHOICE_SIZE, height: CHOICE_SIZE, borderRadius: CHOICE_SIZE / 2 },
+  // Four of them must fit side by side, even on a screen that is 320 points wide.
+  choice: {
+    flexShrink: 1,
+    width: CHOICE_SIZE,
+    aspectRatio: 1,
+    borderRadius: CHOICE_SIZE / 2,
+  },
   choiceText: { ...textStyles.choice, color: colors.white },
   chosenText: { color: colors.night },
   pressed: { opacity: 0.7 },
   disabled: { opacity: 0.34 },
-  focused: { outlineWidth: 2, outlineColor: colors.needle, outlineOffset: 3 },
 });

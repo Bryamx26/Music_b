@@ -1,19 +1,23 @@
 import { useRouter } from 'expo-router';
-import { useEffect } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useStartImport } from '@/features/import/useImport';
+import { TrackOptions } from '@/features/library/TrackOptions';
 import { STRINGS } from '@/strings';
 import { Backdrop } from '@/ui/Backdrop';
 import { IconButton } from '@/ui/Button';
-import { backdrops, colors, spacing, textStyles } from '@/ui/theme';
+import { backdrops, colors, playerBackdrop, spacing, textStyles } from '@/ui/theme';
 
 import { ArtworkDisc } from './ArtworkDisc';
+import { CategoryLink } from './CategoryLink';
 import { PlaybackCircularDial } from './PlaybackDials';
 import { PlaybackTime } from './PlaybackTime';
 import { PlayerControlBar } from './PlayerControlBar';
 import { playerLayout } from './playerLayout';
 import { useCurrentTrack, usePlayback } from './usePlayback';
+import { lightOf, usePlaybackCategory } from './usePlaybackCategory';
 
 const DISC_SHARE = 204 / 350;
 
@@ -23,6 +27,12 @@ export function PlayerScreen() {
   const { width, height, fontScale } = useWindowDimensions();
   const track = useCurrentTrack();
   const durationMs = usePlayback((state) => state.durationMs);
+  const category = usePlaybackCategory();
+  const light = lightOf(category);
+  const halos = useMemo(() => playerBackdrop(light), [light]);
+  // The track of the sheet stays the same when the music goes on to the next one.
+  const [optionsTrackId, setOptionsTrackId] = useState<number | null>(null);
+  const { startImport } = useStartImport();
 
   useEffect(() => {
     if (!track) router.dismissTo('/');
@@ -31,12 +41,18 @@ export function PlayerScreen() {
   if (!track) return <Backdrop halos={backdrops.player} />;
 
   const availableHeight = height - insets.top - insets.bottom;
-  const layout = playerLayout({ width, height: availableHeight, fontScale, durationMs });
-  const { dialSize } = layout;
+  const layout = playerLayout({
+    width,
+    height: availableHeight,
+    fontScale,
+    durationMs,
+    hasCategory: category !== null,
+  });
+  const { dialSize, areButtonsBesideDial } = layout;
   const top = insets.top + layout.top;
   return (
     <View style={styles.screen}>
-      <Backdrop halos={backdrops.player} />
+      <Backdrop halos={halos} />
       <ScrollView
         contentContainerStyle={[
           styles.content,
@@ -44,7 +60,8 @@ export function PlayerScreen() {
         ]}
       >
         <View
-          style={[styles.closeButton, layout.isCloseButtonBesideDial && [styles.corner, { top }]]}
+          pointerEvents="box-none"
+          style={[styles.topBar, areButtonsBesideDial && [styles.corners, { top }]]}
         >
           <IconButton
             icon="chevronDown"
@@ -52,6 +69,18 @@ export function PlayerScreen() {
             label={STRINGS.player.close}
             variant="outlined"
             onPress={() => router.back()}
+          />
+          {category && !areButtonsBesideDial && (
+            <View style={styles.category}>
+              <CategoryLink category={category} />
+            </View>
+          )}
+          <IconButton
+            icon="more"
+            iconSize={18}
+            label={STRINGS.track.currentOptions}
+            variant="outlined"
+            onPress={() => setOptionsTrackId(track.id)}
           />
         </View>
 
@@ -71,6 +100,7 @@ export function PlayerScreen() {
           <Text numberOfLines={1} style={styles.artist}>
             {track.artist ?? STRINGS.unknownArtist}
           </Text>
+          {category && areButtonsBesideDial && <CategoryLink category={category} />}
         </View>
 
         <View
@@ -90,6 +120,11 @@ export function PlayerScreen() {
           <PlayerControlBar width={width - 2 * spacing.screen} />
         </View>
       </ScrollView>
+      <TrackOptions
+        trackId={optionsTrackId}
+        onImport={startImport}
+        onClose={() => setOptionsTrackId(null)}
+      />
     </View>
   );
 }
@@ -97,9 +132,10 @@ export function PlayerScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.smokeBottom },
   content: { flexGrow: 1, paddingHorizontal: spacing.screen },
-  closeButton: { alignSelf: 'flex-start' },
-  // In front of the square of the dial, whose empty corner is under the button.
-  corner: { position: 'absolute', left: spacing.screen, zIndex: 1 },
+  topBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
+  // In front of the square of the dial, whose empty corners are under the buttons.
+  corners: { position: 'absolute', left: spacing.screen, right: spacing.screen, zIndex: 1 },
+  category: { flex: 1, alignItems: 'center' },
   dial: { alignSelf: 'center' },
   disc: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
   texts: { alignItems: 'center', paddingHorizontal: 8 },

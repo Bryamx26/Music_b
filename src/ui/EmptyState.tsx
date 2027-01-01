@@ -5,10 +5,10 @@ import { LinearDial } from './Dial';
 import type { IconName } from './Icon';
 import { colors, textStyles } from './theme';
 
-type EmptyStateProps = {
+export type EmptyStateProps = {
   title: string;
   body: string;
-  action: { label: string; icon?: IconName; onPress: () => void };
+  action?: { label: string; icon?: IconName; onPress: () => void };
 };
 
 /** A dial that is off, a sentence, and what to do next. */
@@ -20,12 +20,14 @@ export function EmptyState({ title, body, action }: EmptyStateProps) {
         {title}
       </Text>
       <Text style={styles.body}>{body}</Text>
-      <Button
-        label={action.label}
-        icon={action.icon}
-        onPress={action.onPress}
-        style={styles.action}
-      />
+      {action && (
+        <Button
+          label={action.label}
+          icon={action.icon}
+          onPress={action.onPress}
+          style={styles.action}
+        />
+      )}
     </View>
   );
 }

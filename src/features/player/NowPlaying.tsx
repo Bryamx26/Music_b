@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { QueueTrack } from '@/domain/playback';
 import { STRINGS } from '@/strings';
-import { colors, textStyles } from '@/ui/theme';
+import { colors, spacing, textStyles } from '@/ui/theme';
 
 import { PlaybackControls } from './PlaybackControls';
 import { PlaybackLinearDial } from './PlaybackDials';
@@ -37,7 +37,7 @@ export function NowPlaying({ track, width }: NowPlayingProps) {
 }
 
 const styles = StyleSheet.create({
-  block: { alignItems: 'center', gap: 10 },
+  block: { alignItems: 'center', gap: 10, paddingHorizontal: spacing.screen },
   track: { alignItems: 'center', gap: 4 },
   title: { ...textStyles.sectionTitle, color: colors.white, textAlign: 'center' },
   artist: { ...textStyles.secondary, color: colors.gray },

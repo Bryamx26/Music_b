@@ -10,6 +10,7 @@ import {
   type ImportProgress,
   type ImportReport,
 } from '@/domain/importReport';
+import { CategoryPills } from '@/features/categories/CategoryPills';
 import { STRINGS } from '@/strings';
 import { Backdrop } from '@/ui/Backdrop';
 import { Button } from '@/ui/Button';
@@ -70,7 +71,8 @@ function FinishedImport({ report, onFinish }: { report: ImportReport; onFinish: 
   const added = addedFiles(report);
   const rejected = rejectedFiles(report);
   const freeableBytes = added.reduce((total, { sizeBytes }) => total + sizeBytes, 0);
-  const { doneTitle, addedLabel, rejectedLabel, originalsKept, finish } = STRINGS.importReport;
+  const { doneTitle, addedLabel, fileUnder, rejectedLabel, originalsKept, finish } =
+    STRINGS.importReport;
   return (
     <>
       <Text accessibilityRole="header" style={styles.title}>
@@ -84,6 +86,12 @@ function FinishedImport({ report, onFinish }: { report: ImportReport; onFinish: 
           tile={tiles.orange}
         />
       </View>
+      {added.length > 0 && (
+        <CategoryPills
+          heading={fileUnder(added.length)}
+          trackIds={added.map(({ trackId }) => trackId)}
+        />
+      )}
       {rejected.length > 0 && <RejectedFiles files={rejected} />}
       {hasTooLargeFile(report) && <LimitChoice />}
       <View style={styles.footer}>

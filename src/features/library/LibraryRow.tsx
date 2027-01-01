@@ -9,9 +9,11 @@ type LibraryRowProps = {
   track: Track;
   isCurrent: boolean;
   onOpen: (track: Track) => void;
+  onOpenOptions: (trackId: number) => void;
 };
 
-export const LibraryRow = memo(function LibraryRow({ track, isCurrent, onOpen }: LibraryRowProps) {
+export const LibraryRow = memo(function LibraryRow(props: LibraryRowProps) {
+  const { track, isCurrent, onOpen, onOpenOptions } = props;
   const artist = track.artist ?? STRINGS.unknownArtist;
   const subtitle = track.isMissing ? STRINGS.library.missingFile : artist;
   return (
@@ -23,6 +25,10 @@ export const LibraryRow = memo(function LibraryRow({ track, isCurrent, onOpen }:
       isCurrent={isCurrent}
       isMissing={track.isMissing}
       onPress={() => onOpen(track)}
+      options={{
+        label: STRINGS.track.options(track.title),
+        onPress: () => onOpenOptions(track.id),
+      }}
     />
   );
 });

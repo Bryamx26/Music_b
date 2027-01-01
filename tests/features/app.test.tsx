@@ -3,13 +3,12 @@ import { renderRouter } from 'expo-router/testing-library';
 
 import type { PickedFile } from '@/domain/importReport';
 import { openAppServices } from '@/services/appServices';
-import { createImportController } from '@/services/importController';
-import { createPlaybackController } from '@/services/playbackController';
-import { createSettingsController } from '@/services/settingsController';
+import { createServices } from '@/services/createServices';
 import { reconcileLibrary } from '@/services/reconciliationService';
 
 import { controlAppState } from '../support/appState';
 import { createFakeAudioPlayer, type FakeAudioPlayer } from '../support/fakeAudioPlayer';
+import { openAllTracks } from '../support/screens';
 import { createTestLibrary, fixture, type TestLibrary } from '../support/testLibrary';
 import { buildWavFile } from '../support/wav';
 
@@ -31,15 +30,8 @@ describe('app', () => {
   beforeEach(() => {
     library = createTestLibrary();
     player = createFakeAudioPlayer();
-    jest.mocked(openAppServices).mockResolvedValue({
-      library: library.tracks,
-      imports: createImportController(
-        { pickAudioFiles: async () => pickedFiles },
-        library.importService,
-      ),
-      playback: createPlaybackController(player, library.files, library.settings),
-      settings: createSettingsController(library.settings),
-    });
+    const picker = { pickAudioFiles: async () => pickedFiles };
+    jest.mocked(openAppServices).mockResolvedValue(createServices({ ...library, picker, player }));
   });
   afterEach(() => library.remove());
 
@@ -54,6 +46,7 @@ describe('app', () => {
     );
     await renderRouter('src/app');
     await screen.findByLabelText('2 morceaux');
+    await openAllTracks();
   }
 
   async function openPlayerOnUntaggedTrack() {
@@ -75,12 +68,14 @@ describe('app', () => {
     screen.getByText('Format non pris en charge. Choisis un MP3, M4A, FLAC ou WAV.');
 
     await press('Terminer');
+    await openAllTracks();
     await screen.findByRole('button', { name: 'Été, Ada, 2 secondes' });
   });
 
   it('plays the list from the chosen track', async () => {
     await openLibraryWithTwoTracks();
     await press('Été, Ada, 2 secondes');
+    await press('Retour');
 
     await press('Morceau suivant');
     screen.getByLabelText('Position dans le morceau : 0 seconde sur 1 minute');
@@ -205,6 +200,7 @@ describe('app', () => {
     reconcileLibrary(library);
     pickedFiles = [fixture('tagged.mp3')];
     await renderRouter('src/app');
+    await openAllTracks();
 
     await fireEvent.press(
       await screen.findByRole('button', {
