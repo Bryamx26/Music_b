@@ -84,8 +84,11 @@ export interface AudioPlayer {
   play(): void;
   pause(): void;
   next(): void;
+  /** Starts the track again once it has been played for a few seconds. */
   previous(): void;
   seekTo(positionMs: number): void;
+  /** For this queue and the next ones. Never interrupts the current track. */
+  setMode(mode: PlayMode): void;
   subscribe(listener: PlaybackListener): Unsubscribe;
 }
 

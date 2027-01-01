@@ -40,7 +40,11 @@ describe('S0-08 unreadable tracks', () => {
     jest.mocked(openAppServices).mockResolvedValue({
       library: library.tracks,
       imports: createImportController({ pickAudioFiles: async () => [] }, library.importService),
-      playback: createPlaybackController(await createExpoAudioPlayer(), library.files),
+      playback: createPlaybackController(
+        await createExpoAudioPlayer(),
+        library.files,
+        library.settings,
+      ),
     });
   });
   afterEach(async () => {
@@ -177,10 +181,7 @@ describe('S0-08 unreadable tracks', () => {
     }
   });
 
-  // DEFECT: playbackController ignores a track that is already announced, so the reading time does not
-  // start again: a second try just before the end of the message looks like a tap without effect.
-  // This test passes on the code from before `fix: announce every skipped track…`.
-  it.failing('S0-08 leaves the time to read the message of a track chosen again', async () => {
+  it('S0-08 leaves the time to read the message of a track chosen again', async () => {
     await openLibraryOf(numbered(2));
     await choose('Piste 01');
     await fail();

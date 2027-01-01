@@ -1,6 +1,5 @@
 import { StyleSheet, View } from 'react-native';
 
-import { hasNextTrack } from '@/domain/playback';
 import { useServices } from '@/services/ServicesContext';
 import { STRINGS } from '@/strings';
 import { IconButton } from '@/ui/Button';
@@ -16,7 +15,7 @@ const SIZES = {
 export function PlaybackControls({ size }: { size: keyof typeof SIZES }) {
   const { playback } = useServices();
   const isPlaying = usePlayback((state) => state.isPlaying);
-  const canGoNext = usePlayback(hasNextTrack);
+  const hasNext = usePlayback((state) => state.hasNext);
   const { play, playIcon, skip, skipIcon, gap } = SIZES[size];
 
   return (
@@ -41,7 +40,7 @@ export function PlaybackControls({ size }: { size: keyof typeof SIZES }) {
         label={STRINGS.player.next}
         size={skip}
         iconSize={skipIcon}
-        disabled={!canGoNext}
+        disabled={!hasNext}
         onPress={playback.next}
       />
     </View>

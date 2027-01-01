@@ -83,12 +83,12 @@ describe('playing a queue', () => {
     expect(FakeAudioPlaylist.all).toHaveLength(1);
   });
 
-  it('S0-06 stops on the last track, without losing it', () => {
+  it('S0-06 stops after the last track, back on the first one', () => {
     player.load(buildQueue(2), 1);
     phone().send(PLAYING_FOR_A_WHILE);
     phone().send({ isLoaded: true, currentTime: 200, duration: 200, didJustFinish: true });
 
-    expect(currentId()).toBe(1);
+    expect(currentId()).toBe(0);
     expect(state.isPlaying).toBe(false);
   });
 

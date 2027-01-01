@@ -36,7 +36,7 @@ describe('app', () => {
         { pickAudioFiles: async () => pickedFiles },
         library.importService,
       ),
-      playback: createPlaybackController(player, library.files),
+      playback: createPlaybackController(player, library.files, library.settings),
     });
   });
   afterEach(() => library.remove());

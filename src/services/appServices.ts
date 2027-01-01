@@ -50,6 +50,6 @@ async function assembleServices(): Promise<AppServices> {
   return {
     library: tracks,
     imports: createImportController(documentFilePicker, importService),
-    playback: createPlaybackController(await createExpoAudioPlayer(), files),
+    playback: createPlaybackController(await createExpoAudioPlayer(), files, settings),
   };
 }

@@ -35,7 +35,7 @@ describe('the screens', () => {
         { pickAudioFiles: () => pickAudioFiles() },
         library.importService,
       ),
-      playback: createPlaybackController(player, library.files),
+      playback: createPlaybackController(player, library.files, library.settings),
     });
   });
   afterEach(() => {
