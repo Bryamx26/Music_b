@@ -29,6 +29,13 @@ export function buildSearchText(...fields: (string | null)[]): string {
   return fields.map((field) => normalizeKey(field ?? '')).join(SEARCH_FIELD_SEPARATOR);
 }
 
+/** What must be found in `search_text`, in any order. */
+export function searchWords(text: string): string[] {
+  return normalizeKey(cleanTag(text) ?? '')
+    .split(' ')
+    .filter((word) => word.length > 0);
+}
+
 /** Removes the stray characters of a tag. Without anything to read, the tag counts as absent. */
 export function cleanTag(tag: string | null | undefined): string | null {
   return tag ? readableText(tag) : null;
