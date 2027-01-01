@@ -87,6 +87,7 @@ export const textStyles = {
   screenTitle: { fontFamily: fonts.text, fontSize: 26, lineHeight: 32, letterSpacing: -0.78 },
   trackTitle: { fontFamily: fonts.text, fontSize: 27, lineHeight: 33, letterSpacing: -0.95 },
   sectionTitle: { fontFamily: fonts.text, fontSize: 20, lineHeight: 26, letterSpacing: -0.4 },
+  choice: { fontFamily: fonts.text, fontSize: 21, lineHeight: 26, letterSpacing: -0.63 },
   body: { fontFamily: fonts.text, fontSize: 16, lineHeight: 21, letterSpacing: -0.16 },
   secondary: { fontFamily: fonts.text, fontSize: 14, lineHeight: 20, letterSpacing: -0.14 },
 } as const;

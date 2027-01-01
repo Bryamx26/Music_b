@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
   addedFiles,
+  hasTooLargeFile,
   rejectedFiles,
   type ImportProgress,
   type ImportReport,
@@ -16,6 +17,7 @@ import { CountTile } from '@/ui/CountTile';
 import { LinearDial } from '@/ui/Dial';
 import { backdrops, colors, spacing, textStyles, tiles } from '@/ui/theme';
 
+import { LimitChoice } from './LimitChoice';
 import { RejectedFiles } from './RejectedFiles';
 import { useImportState } from './useImport';
 
@@ -83,6 +85,7 @@ function FinishedImport({ report, onFinish }: { report: ImportReport; onFinish: 
         />
       </View>
       {rejected.length > 0 && <RejectedFiles files={rejected} />}
+      {hasTooLargeFile(report) && <LimitChoice />}
       <View style={styles.footer}>
         {added.length > 0 && <Text style={styles.note}>{originalsKept(freeableBytes)}</Text>}
         <Button label={finish} onPress={onFinish} style={styles.finish} />

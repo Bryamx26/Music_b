@@ -38,3 +38,7 @@ export function addedFiles({ outcomes }: ImportReport): AddedFile[] {
 export function rejectedFiles({ outcomes }: ImportReport): RejectedFile[] {
   return outcomes.filter((outcome) => outcome.status === 'rejected');
 }
+
+export function hasTooLargeFile(report: ImportReport): boolean {
+  return rejectedFiles(report).some(({ rejection }) => rejection.code === 'TOO_LARGE');
+}

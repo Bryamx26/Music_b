@@ -6,6 +6,7 @@ import type { PickedFile } from '@/domain/importReport';
 import { openAppServices } from '@/services/appServices';
 import { createImportController } from '@/services/importController';
 import { createPlaybackController } from '@/services/playbackController';
+import { createSettingsController } from '@/services/settingsController';
 
 import { createFakeAudioPlayer, type FakeAudioPlayer } from '../support/fakeAudioPlayer';
 import { createPhone, type Phone, type RunningApp } from '../support/phone';
@@ -36,6 +37,7 @@ describe('the screens', () => {
         library.importService,
       ),
       playback: createPlaybackController(player, library.files, library.settings),
+      settings: createSettingsController(library.settings),
     });
   });
   afterEach(() => {

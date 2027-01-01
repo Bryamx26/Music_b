@@ -6,6 +6,7 @@ import { createExpoAudioPlayer } from '@/adapters/expoAudioPlayer';
 import { openAppServices } from '@/services/appServices';
 import { createImportController } from '@/services/importController';
 import { createPlaybackController } from '@/services/playbackController';
+import { createSettingsController } from '@/services/settingsController';
 
 import { controlAppState } from '../support/appState';
 import { FakeAudioPlaylist } from '../support/fakeAudioPlaylist';
@@ -45,6 +46,7 @@ describe('S0-08 unreadable tracks', () => {
         library.files,
         library.settings,
       ),
+      settings: createSettingsController(library.settings),
     });
   });
   afterEach(async () => {

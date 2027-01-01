@@ -4,6 +4,10 @@ import { Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native'
 import { Icon, type IconName } from './Icon';
 import { MIN_TOUCH_SIZE, colors, textStyles } from './theme';
 
+const CHOICE_SIZE = 72;
+/** From there, three digits would leave the circle. */
+const LARGEST_CHOICE_SCALE = 1.6;
+
 type ButtonProps = {
   label: string;
   onPress: () => void;
@@ -64,13 +68,49 @@ export function IconButton(props: IconButtonProps) {
         styles.circle,
         { width: size, height: size, borderRadius: size / 2 },
         variant === 'outlined' && styles.outlined,
-        variant === 'white' && styles.white,
+        variant === 'white' && [styles.white, styles.glowing],
         pressed && styles.pressed,
         disabled && styles.disabled,
         focus.style,
       ]}
     >
       <Icon name={icon} size={iconSize} color={variant === 'white' ? colors.night : colors.white} />
+    </Pressable>
+  );
+}
+
+type ChoiceButtonProps = {
+  text: string;
+  /** What a screen reader says instead of the text. */
+  label: string;
+  isChosen: boolean;
+  onPress: () => void;
+};
+
+/** Circle with a short text, among others of which one is chosen. */
+export function ChoiceButton({ text, label, isChosen, onPress }: ChoiceButtonProps) {
+  const focus = useFocusOutline();
+  return (
+    <Pressable
+      accessibilityRole="radio"
+      accessibilityLabel={label}
+      accessibilityState={{ checked: isChosen }}
+      onPress={onPress}
+      {...focus.handlers}
+      style={({ pressed }) => [
+        styles.circle,
+        styles.choice,
+        isChosen ? styles.white : styles.outlined,
+        pressed && styles.pressed,
+        focus.style,
+      ]}
+    >
+      <Text
+        maxFontSizeMultiplier={LARGEST_CHOICE_SCALE}
+        style={[styles.choiceText, isChosen && styles.chosenText]}
+      >
+        {text}
+      </Text>
     </Pressable>
   );
 }
@@ -114,7 +154,11 @@ const styles = StyleSheet.create({
   },
   circle: { alignItems: 'center', justifyContent: 'center' },
   outlined: { borderWidth: 1, borderColor: colors.outline },
-  white: { backgroundColor: colors.white, boxShadow: `0 0 36px ${colors.playGlow}` },
+  white: { backgroundColor: colors.white },
+  glowing: { boxShadow: `0 0 36px ${colors.playGlow}` },
+  choice: { width: CHOICE_SIZE, height: CHOICE_SIZE, borderRadius: CHOICE_SIZE / 2 },
+  choiceText: { ...textStyles.choice, color: colors.white },
+  chosenText: { color: colors.night },
   pressed: { opacity: 0.7 },
   disabled: { opacity: 0.34 },
   focused: { outlineWidth: 2, outlineColor: colors.needle, outlineOffset: 3 },

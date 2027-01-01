@@ -37,7 +37,14 @@ export const STRINGS = {
     rejectedHeading: 'Fichiers écartés',
     originalsKept: (freeableBytes: number) =>
       `Tes fichiers d’origine sont toujours à leur place. Garde-les en sauvegarde, ou supprime-les pour libérer ${formatMegabytes(freeableBytes)}.`,
+    importAgain: (limitBytes: number) =>
+      `Tu peux réimporter un fichier de ${formatMegabytes(limitBytes)} au plus.`,
     finish: 'Terminer',
+  },
+
+  settings: {
+    maxFileSize: 'Poids maximum d’un fichier, en Mo',
+    megabytes: (count: number) => `${count} mégaoctets`,
   },
 
   failure: {
@@ -81,9 +88,13 @@ export function describeSkippedTracks([firstTitle, ...otherTitles]: readonly str
   }
 }
 
-/** Rounded up, so that a file just above the limit never looks equal to it. */
 export function formatMegabytes(bytes: number): string {
-  return `${Math.ceil(bytes / 1_000_000)} Mo`;
+  return `${countMegabytes(bytes)} Mo`;
+}
+
+/** Rounded up, so that a file just above the limit never looks equal to it. */
+export function countMegabytes(bytes: number): number {
+  return Math.ceil(bytes / 1_000_000);
 }
 
 /** For screen readers: "3 minutes 58 secondes". */
