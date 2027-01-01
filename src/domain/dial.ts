@@ -25,6 +25,18 @@ const CIRCULAR_NEEDLE_LENGTH = 34;
 /** Side of the square in which the circular dial is drawn. It is then scaled to the screen. */
 export const CIRCULAR_DIAL_SIZE = 350;
 
+const RING_TICK_COUNT = 36;
+const RING_INNER_RADIUS = 19;
+const RING_OUTER_RADIUS = 24;
+
+/** Side of the square in which the small ring is drawn. */
+export const RING_DIAL_SIZE = 52;
+
+const SHORTEST_TICK_SHARE = 0.2;
+/** A track of this length, or shorter, gets the shortest tick. Most songs fall between the two. */
+const SHORT_TRACK_MS = 60_000;
+const LONG_TRACK_MS = 360_000;
+
 /** The disc inside this part of the radius is the artwork: a finger there does not turn the dial. */
 const RING_INNER_RATIO = 0.62;
 
@@ -63,12 +75,57 @@ export function circularDialPaths(fraction: number): DialPaths {
         ? CIRCULAR_NEEDLE_LENGTH
         : CIRCULAR_TICK_LENGTH + CIRCULAR_SWELL_LENGTH * gaussian(distance / CIRCULAR_SWELL_WIDTH);
     const turn = index / CIRCULAR_TICK_COUNT;
-    const inner = pointOnCircle(turn, CIRCULAR_OUTER_RADIUS - length);
-    const outer = pointOnCircle(turn, CIRCULAR_OUTER_RADIUS);
+    const center = CIRCULAR_DIAL_SIZE / 2;
+    const inner = pointOnCircle(turn, CIRCULAR_OUTER_RADIUS - length, center);
+    const outer = pointOnCircle(turn, CIRCULAR_OUTER_RADIUS, center);
     return { index, path: `M${inner.x} ${inner.y}L${outer.x} ${outer.y}` };
   };
 
   return splitAtNeedle(range(CIRCULAR_TICK_COUNT).map(tickAt), needleIndex);
+}
+
+/** Small ring without a needle, starting at twelve o'clock and turning clockwise. */
+export function ringDialPaths(fraction: number): Pick<DialPaths, 'passed' | 'remaining'> {
+  const ticks = range(RING_TICK_COUNT).map((index) => {
+    const turn = index / RING_TICK_COUNT;
+    const center = RING_DIAL_SIZE / 2;
+    const inner = pointOnCircle(turn, RING_INNER_RADIUS, center);
+    const outer = pointOnCircle(turn, RING_OUTER_RADIUS, center);
+    return { turn, path: `M${inner.x} ${inner.y}L${outer.x} ${outer.y}` };
+  });
+  const joinWhere = (matches: (turn: number) => boolean) =>
+    ticks
+      .filter(({ turn }) => matches(turn))
+      .map(({ path }) => path)
+      .join('');
+  return {
+    passed: joinWhere((turn) => turn <= fraction),
+    remaining: joinWhere((turn) => turn > fraction),
+  };
+}
+
+export type TickRow = { width: number; height: number; tickCount: number; strokeWidth: number };
+
+/**
+ * One tick per track, standing on the bottom line: the longer the track, the higher the tick. Their
+ * spacing does not depend on how many they are, so that a small list looks small.
+ */
+export function trackTicksPath(
+  durationsMs: readonly number[],
+  { width, height, tickCount, strokeWidth }: TickRow,
+): string {
+  const margin = strokeWidth / 2;
+  const spacing = (width - strokeWidth) / (tickCount - 1);
+  const bottom = height - margin;
+  return durationsMs
+    .slice(0, tickCount)
+    .map((durationMs, index) => {
+      const share = clamp01((durationMs - SHORT_TRACK_MS) / (LONG_TRACK_MS - SHORT_TRACK_MS));
+      const length =
+        (height - strokeWidth) * (SHORTEST_TICK_SHARE + (1 - SHORTEST_TICK_SHARE) * share);
+      return `M${round(margin + index * spacing)} ${round(bottom - length)}V${round(bottom)}`;
+    })
+    .join('');
 }
 
 /** Part of the turn, from 0 to 1, pointed at by a finger on a square dial. */
@@ -103,9 +160,8 @@ function splitAtNeedle(ticks: Tick[], needleIndex: number | null): DialPaths {
   };
 }
 
-function pointOnCircle(turn: number, radius: number): Point {
+function pointOnCircle(turn: number, radius: number, center: number): Point {
   const angle = turn * 2 * Math.PI;
-  const center = CIRCULAR_DIAL_SIZE / 2;
   return {
     x: round(center + radius * Math.sin(angle)),
     y: round(center - radius * Math.cos(angle)),

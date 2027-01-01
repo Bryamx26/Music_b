@@ -172,16 +172,20 @@ describe('expo-audio player', () => {
     expect(FakeAudioPlaylist.last.play).not.toHaveBeenCalled();
   });
 
-  it('stops when no track is left, or when too many fail in a row', () => {
+  it('stops when no track is left, without piling up the playlists that failed', () => {
     player.load(buildQueue(1), 0);
     FakeAudioPlaylist.last.send(ERROR);
     expect(state.queue).toEqual([]);
 
     FakeAudioPlaylist.all = [];
     player.load(buildQueue(100), 0);
-    while (state.queue.length > 0) FakeAudioPlaylist.last.send(ERROR);
+    while (state.queue.length > 0) {
+      FakeAudioPlaylist.last.send(ERROR);
+      const alive = FakeAudioPlaylist.all.filter(({ isDestroyed }) => !isDestroyed);
+      expect(alive.length).toBeLessThanOrEqual(11);
+    }
 
-    expect(FakeAudioPlaylist.all).toHaveLength(10);
+    expect(FakeAudioPlaylist.all).toHaveLength(100);
     expect(FakeAudioPlaylist.all.every(({ isDestroyed }) => isDestroyed)).toBe(true);
   });
 
@@ -348,7 +352,7 @@ describe('expo-audio player', () => {
       player.load(buildQueue(count), 1);
       while (state.queue.length > 0) FakeAudioPlaylist.last.send(ERROR);
 
-      expect(skippedTitles).toHaveLength(Math.min(count, 10));
+      expect(skippedTitles).toHaveLength(count);
       expect(state.isPlaying).toBe(false);
     });
   });

@@ -551,9 +551,7 @@ describe('listening', () => {
     });
   });
 
-  // DEFECT: after 10 failures in a row, the player gives up and empties the list, although a track
-  // that can be read follows. Criterion 19 asks for that only when everything is unreadable.
-  it.failing.each(REPEAT_MODES)(
+  it.each(REPEAT_MODES)(
     'S0-08 more than 10 unreadable tracks in a row, "%s": reaches the one that follows',
     async (repeat) => {
       await start({ isUnreadable: (uri) => idOf(uri) !== 15 });
@@ -565,10 +563,7 @@ describe('listening', () => {
     },
   );
 
-  // DEFECT: `withoutTrackAt` forgets the round before. When the first track of a round has become
-  // unreadable since the last one, the second track takes its place, and it can be the one that has
-  // just ended.
-  it.failing('S1-13 never twice in a row, even when a round starts with a lost file', async () => {
+  it('S1-13 never twice in a row, even when a round starts with a lost file', async () => {
     for (let seed = 1; seed <= 20; seed += 1) {
       const lost = new Set<string>();
       await start({ isUnreadable: (uri) => lost.has(uri) }, seed);
@@ -583,53 +578,38 @@ describe('listening', () => {
     }
   });
 
-  // DEFECT: while `setMode` rearranges the playlist, the phone goes on. When it reaches an unreadable
-  // track that is being removed, `handleStatus` drops the error, because its slot is no longer in the
-  // order. The player stays stopped for good, and the app still shows "Mettre en pause".
-  it.failing(
-    'S1-12 S0-08 shuffle pressed in the last hundredths of a second before an unreadable track',
-    async () => {
-      for (let beforeEndMs = 50; beforeEndMs > 0; beforeEndMs -= 5) {
-        const unreadable = new Set<string>();
-        await start({ loadingMs: 1, isUnreadable: (uri) => unreadable.has(uri) });
-        player.setMode(mode(false, 'all'));
-        player.load(buildQueue(30), 0);
-        phone.advance(TRACK_MS - beforeEndMs, 1);
-        unreadable.add('file:///music/1.mp3');
-        phone.callCostMs = 2;
-        player.setMode(mode(true, 'all'));
-        phone.callCostMs = 0;
-        phone.advance(TRACK_MS, 10);
-
-        expect(phone.active.isMeantToPlay).toBe(state.isPlaying);
-      }
-    },
-  );
-
-  // DEFECT: the status of the end says that nothing plays. Its echo, sent while the following tracks
-  // are added, arrives after `goOnAfterPlaylist` has asked to play: a track that fails at that moment
-  // is skipped, but the music does not start again.
-  it.failing(
-    'S1-17 S0-08 JavaScript wakes up after the last known track, and the next is unreadable',
-    async () => {
-      await start({ isUnreadable: (uri) => idOf(uri) === 11 });
+  it('S1-12 S0-08 shuffle pressed in the last hundredths of a second before an unreadable track', async () => {
+    for (let beforeEndMs = 50; beforeEndMs > 0; beforeEndMs -= 5) {
+      const unreadable = new Set<string>();
+      await start({ loadingMs: 1, isUnreadable: (uri) => unreadable.has(uri) });
       player.setMode(mode(false, 'all'));
-      player.load(buildQueue(50), 0);
-      phone.advance(1000);
-      phone.isJsLate = true;
-      playTracks(15);
-      phone.isJsLate = false;
-      playTracks(2);
+      player.load(buildQueue(30), 0);
+      phone.advance(TRACK_MS - beforeEndMs, 1);
+      unreadable.add('file:///music/1.mp3');
+      phone.callCostMs = 2;
+      player.setMode(mode(true, 'all'));
+      phone.callCostMs = 0;
+      phone.advance(TRACK_MS, 10);
 
-      expect(skippedIds).toEqual([11]);
-      expect(heardIds().at(-1)).toBe(13);
-    },
-  );
+      expect(phone.active.isMeantToPlay).toBe(state.isPlaying);
+    }
+  });
 
-  // DEFECT: after the end, the phone holds the first 11 tracks, and still the last 11 behind them
-  // (`returnToFirstTrack` only adds). If JavaScript is late by more than 10 tracks, the phone jumps
-  // from track 10 to track 35 instead of waiting.
-  it.failing('S1-17 a list started again never jumps, however late JavaScript is', async () => {
+  it('S1-17 S0-08 JavaScript wakes up after the last known track, and the next is unreadable', async () => {
+    await start({ isUnreadable: (uri) => idOf(uri) === 11 });
+    player.setMode(mode(false, 'all'));
+    player.load(buildQueue(50), 0);
+    phone.advance(1000);
+    phone.isJsLate = true;
+    playTracks(15);
+    phone.isJsLate = false;
+    playTracks(2);
+
+    expect(skippedIds).toEqual([11]);
+    expect(heardIds().at(-1)).toBe(13);
+  });
+
+  it('S1-17 a list started again never jumps, however late JavaScript is', async () => {
     await start();
     player.load(buildQueue(50), 45);
     playTracks(6);

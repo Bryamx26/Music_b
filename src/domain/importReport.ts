@@ -16,7 +16,8 @@ export type ImportRejection =
   | { code: 'UNEXPECTED' };
 
 export type ImportOutcome = { fileName: string } & (
-  { status: 'added'; sizeBytes: number } | { status: 'rejected'; rejection: ImportRejection }
+  | { status: 'added'; sizeBytes: number; trackId: number }
+  | { status: 'rejected'; rejection: ImportRejection }
 );
 
 export type ImportReport = {

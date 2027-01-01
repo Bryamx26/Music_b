@@ -6,8 +6,8 @@ const DIAL_SIDE_MARGIN = 20;
 const SMALLEST_DIAL = 160;
 /** Share of the largest possible dial under which the compact spacing is the better choice. */
 const ACCEPTABLE_DIAL_SHARE = 0.7;
-/** Between the dial and the close button, when they are side by side. */
-const CLOSE_BUTTON_GAP = 8;
+/** Between the dial and the two round buttons, when they are side by side. */
+const BUTTON_GAP = 8;
 
 const TITLE_LINES = 2;
 const DOT_NUMBER_LINE_HEIGHT = 0.88;
@@ -17,6 +17,8 @@ const TEN_MINUTES_MS = 600_000;
 const ONE_HOUR_MS = 3_600_000;
 
 export const CONTROL_BAR_HEIGHT = 92;
+/** The name of the category, when it has no room between the two buttons at the top. */
+export const CATEGORY_LINE_HEIGHT = 24;
 
 /** Vertical spaces, in the order of the screen. */
 type Spacing = {
@@ -51,12 +53,17 @@ export type PlayerSpace = {
   height: number;
   fontScale: number;
   durationMs: number;
+  /** Whether the name of a category shows. */
+  hasCategory: boolean;
 };
 
 export type PlayerLayout = Spacing & {
   dialSize: number;
-  /** Otherwise, the close button stands above the dial. */
-  isCloseButtonBesideDial: boolean;
+  /**
+   * Otherwise, the two buttons stand above the dial, with the name of the category between them.
+   * Beside the dial, they push this name under the artist.
+   */
+  areButtonsBesideDial: boolean;
   /** Otherwise, the total time stands next to the played time. */
   isTotalTimeBelow: boolean;
 };
@@ -83,19 +90,20 @@ export function playerLayout(space: PlayerSpace): PlayerLayout {
     return {
       ...REGULAR,
       dialSize: regularDial,
-      isCloseButtonBesideDial: false,
+      areButtonsBesideDial: false,
       isTotalTimeBelow,
     };
   }
+  const categoryHeight = space.hasCategory ? CATEGORY_LINE_HEIGHT * space.fontScale : 0;
   const compactDial = Math.min(
     widestDial,
-    widestDialBesideCloseButton(space.width),
-    heightLeftBy(COMPACT),
+    widestDialBesideButtons(space.width),
+    heightLeftBy(COMPACT) - categoryHeight,
   );
   return {
     ...COMPACT,
     dialSize: Math.max(SMALLEST_DIAL, compactDial),
-    isCloseButtonBesideDial: true,
+    areButtonsBesideDial: true,
     isTotalTimeBelow,
   };
 }
@@ -107,15 +115,14 @@ function canShowTimesSideBySide({ width, fontScale, durationMs }: PlayerSpace): 
 }
 
 /**
- * Both start at the same height: the button fits in the corner that the round dial leaves empty. The
+ * All start at the same height: the buttons fit in the corners that the round dial leaves empty. The
  * circle of radius r is centered at (width / 2, r), and must pass at some distance from the corner of
- * the button: (width / 2 - corner.x)² + (r - corner.y)² = (r + gap)², solved for r.
+ * a button: (width / 2 - corner.x)² + (r - corner.y)² = (r + gap)², solved for r.
  */
-function widestDialBesideCloseButton(width: number): number {
+function widestDialBesideButtons(width: number): number {
   const corner = { x: spacing.screen + MIN_TOUCH_SIZE, y: MIN_TOUCH_SIZE };
   const horizontalGap = width / 2 - corner.x;
   const radius =
-    (horizontalGap ** 2 + corner.y ** 2 - CLOSE_BUTTON_GAP ** 2) /
-    (2 * (corner.y + CLOSE_BUTTON_GAP));
+    (horizontalGap ** 2 + corner.y ** 2 - BUTTON_GAP ** 2) / (2 * (corner.y + BUTTON_GAP));
   return 2 * radius;
 }

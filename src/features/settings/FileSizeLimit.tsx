@@ -44,5 +44,5 @@ export function FileSizeLimit({ onChoose, children }: FileSizeLimitProps) {
 const styles = StyleSheet.create({
   panel: { padding: 16, gap: 14, borderRadius: radii.tile, backgroundColor: colors.panel },
   heading: { ...textStyles.body, color: colors.white },
-  choices: { flexDirection: 'row', justifyContent: 'space-between' },
+  choices: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
 });

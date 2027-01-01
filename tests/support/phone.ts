@@ -3,6 +3,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
+import { createCategoryRepository } from '@/data/categoryRepository';
+import { createLibraryReader } from '@/data/libraryReader';
 import { prepareDatabase } from '@/data/migrations';
 import { createSettingRepository } from '@/data/settingRepository';
 import { createTrackRepository } from '@/data/trackRepository';
@@ -58,16 +60,18 @@ export function createPhone() {
       const files = { ...nodeFiles, ...change(nodeFiles) };
       const tracks = createTrackRepository(database);
       reconcileLibrary({ files, tracks });
-      const importService = createImportService({
+      const dependencies = {
         files,
+        library: createLibraryReader(database),
         tracks,
+        categories: createCategoryRepository(database),
         settings: createSettingRepository(database),
         metadata: nodeMetadataReader,
         clock: { now: () => 1_800_000_000_000 },
-      });
+      };
+      const importService = createImportService(dependencies);
       return {
-        files,
-        tracks,
+        ...dependencies,
         database,
         importFiles: (...picked: PickedFile[]) =>
           importService.importFiles(picked, () => undefined),

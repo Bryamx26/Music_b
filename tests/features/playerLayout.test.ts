@@ -1,4 +1,9 @@
-import { CONTROL_BAR_HEIGHT, playerLayout, type PlayerSpace } from '@/features/player/playerLayout';
+import {
+  CATEGORY_LINE_HEIGHT,
+  CONTROL_BAR_HEIGHT,
+  playerLayout,
+  type PlayerSpace,
+} from '@/features/player/playerLayout';
 import { MIN_TOUCH_SIZE, textStyles } from '@/ui/theme';
 
 const ANDROID_BARS = 24 + 48;
@@ -8,17 +13,21 @@ const space = (width: number, height: number, change: Partial<PlayerSpace> = {})
   height: height - ANDROID_BARS,
   fontScale: 1,
   durationMs: 238_000,
+  hasCategory: true,
   ...change,
 });
 
-/** Height of everything in the player, with a title of two lines. */
+/** Height of everything in the player, with a title of two lines and the name of a category. */
 function contentHeight(screen: PlayerSpace) {
   const layout = playerLayout(screen);
   const { trackTitle, body } = textStyles;
-  const texts = 2 * trackTitle.lineHeight + body.lineHeight * (layout.isTotalTimeBelow ? 2 : 1);
+  const texts =
+    2 * trackTitle.lineHeight +
+    body.lineHeight * (layout.isTotalTimeBelow ? 2 : 1) +
+    (layout.areButtonsBesideDial ? CATEGORY_LINE_HEIGHT : 0);
   return (
     layout.top +
-    (layout.isCloseButtonBesideDial ? 0 : MIN_TOUCH_SIZE) +
+    (layout.areButtonsBesideDial ? 0 : MIN_TOUCH_SIZE) +
     layout.aboveDial +
     layout.dialSize +
     layout.belowDial +
@@ -45,7 +54,7 @@ describe('playerLayout', () => {
 
   it('stays close to the mockup, where the dial measures 350', () => {
     const layout = playerLayout(space(390, 844));
-    expect(layout).toMatchObject({ isCloseButtonBesideDial: false, timeSize: 100 });
+    expect(layout).toMatchObject({ areButtonsBesideDial: false, timeSize: 100 });
     expect(layout.dialSize).toBeGreaterThan(320);
   });
 
@@ -53,11 +62,11 @@ describe('playerLayout', () => {
     expect(playerLayout(space(360, 640, { fontScale: 2 })).dialSize).toBe(160);
   });
 
-  it.each([320, 360, 390])('keeps the dial away from the close button, %i wide', (width) => {
-    const { dialSize, isCloseButtonBesideDial } = playerLayout(space(width, 640));
+  it.each([320, 360, 390])('keeps the dial away from the two buttons, %i wide', (width) => {
+    const { dialSize, areButtonsBesideDial } = playerLayout(space(width, 640));
     const radius = dialSize / 2;
     const corner = { x: 16 + MIN_TOUCH_SIZE, y: MIN_TOUCH_SIZE };
-    expect(isCloseButtonBesideDial).toBe(true);
+    expect(areButtonsBesideDial).toBe(true);
     expect(Math.hypot(width / 2 - corner.x, radius - corner.y)).toBeGreaterThan(radius + 7);
   });
 });

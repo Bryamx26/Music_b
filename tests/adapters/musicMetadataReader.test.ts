@@ -85,6 +85,23 @@ describe('readMetadata', () => {
       expect(metadata).toBeNull();
     });
 
+    describe('an MP3 file, whose first frame describes the others', () => {
+      const mp3 = readFileSync(join(FIXTURES, 'tagged.mp3'));
+      const description = mp3.indexOf('Info') - 13;
+      /** 56 kbit/s at 22.05 kHz. */
+      const frameBytes = 182;
+
+      it('is unreadable when it is cut after this frame', async () => {
+        const path = writeCut('cut.mp3', mp3.subarray(0, description + frameBytes));
+        expect((await readFile(path)).metadata).toBeNull();
+      });
+
+      it('is readable as soon as it holds another one', async () => {
+        const path = writeCut('short.mp3', mp3.subarray(0, description + 2 * frameBytes));
+        expect((await readFile(path)).metadata).toMatchObject({ title: 'Été' });
+      });
+    });
+
     it('reports a WAV file cut after its header as unreadable', async () => {
       const path = writeCut('cut.wav', buildWavHeader(1_000_000));
       expect((await readFile(path)).metadata).toBeNull();

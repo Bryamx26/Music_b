@@ -7,6 +7,7 @@ import type { Artwork, AudioMetadata, MetadataReader } from '../domain/ports';
 import type { ArtworkExtension } from '../domain/storage';
 import { cleanTag } from '../domain/text';
 import { Deadline, FileHandleTokenizer, type ReadableHandle } from './fileHandleTokenizer';
+import { hasSoundFrame } from './mp3Frames';
 import { hasMediaData } from './mp4Boxes';
 
 const READING_LIMIT_MS = 20_000;
@@ -67,8 +68,10 @@ async function holdsSound(
     case 'flac':
       // Computed from the bytes that follow the header: absent when there are none.
       return format.bitrate !== undefined;
+    case 'mp3':
+      return hasSoundFrame(handle);
     default:
-      // WAV and MP3 get their duration from the sound itself, or from its first frame.
+      // WAV gets its duration from the sound itself.
       return true;
   }
 }

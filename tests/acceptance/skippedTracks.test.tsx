@@ -4,12 +4,11 @@ import { renderRouter } from 'expo-router/testing-library';
 
 import { createExpoAudioPlayer } from '@/adapters/expoAudioPlayer';
 import { openAppServices } from '@/services/appServices';
-import { createImportController } from '@/services/importController';
-import { createPlaybackController } from '@/services/playbackController';
-import { createSettingsController } from '@/services/settingsController';
+import { createServices } from '@/services/createServices';
 
 import { controlAppState } from '../support/appState';
 import { FakeAudioPlaylist } from '../support/fakeAudioPlaylist';
+import { openAllTracks } from '../support/screens';
 import { createTestLibrary, type TestLibrary } from '../support/testLibrary';
 
 jest.mock('@/services/appServices', () => ({ openAppServices: jest.fn() }));
@@ -38,16 +37,9 @@ describe('S0-08 unreadable tracks', () => {
       );
     library = createTestLibrary();
     appState = controlAppState();
-    jest.mocked(openAppServices).mockResolvedValue({
-      library: library.tracks,
-      imports: createImportController({ pickAudioFiles: async () => [] }, library.importService),
-      playback: createPlaybackController(
-        await createExpoAudioPlayer(),
-        library.files,
-        library.settings,
-      ),
-      settings: createSettingsController(library.settings),
-    });
+    const picker = { pickAudioFiles: async () => [] };
+    const player = await createExpoAudioPlayer();
+    jest.mocked(openAppServices).mockResolvedValue(createServices({ ...library, picker, player }));
   });
   afterEach(async () => {
     await appState.switchTo('active');
@@ -82,6 +74,7 @@ describe('S0-08 unreadable tracks', () => {
     );
     await renderRouter('src/app');
     await screen.findByText('Ma musique');
+    await openAllTracks();
   }
   const numbered = (count: number) =>
     Array.from({ length: count }, (_, index) => `Piste ${String(index + 1).padStart(2, '0')}`);

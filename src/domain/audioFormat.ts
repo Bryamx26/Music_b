@@ -22,6 +22,6 @@ function hasText(bytes: Uint8Array, offset: number, text: string): boolean {
 }
 
 /** 11 synchronisation bits, then the layer bits: 01 is layer III (00 would be an AAC stream). */
-function isMp3Frame([first = 0, second = 0]: Uint8Array): boolean {
+export function isMp3Frame([first = 0, second = 0]: Uint8Array): boolean {
   return first === 0xff && (second & 0xe0) === 0xe0 && (second & 0x06) === 0x02;
 }

@@ -103,9 +103,7 @@ describe('importing files, slice 1', () => {
       },
     );
 
-    // DEFECT: `parseMaxFileBytes` takes any whole number. With "1", every file is refused, the message
-    // says "ta limite est de 1 Mo", and none of the four choices is shown as chosen.
-    it.failing.each(['1', '73000000', '900000000000'])(
+    it.each(['1', '73000000', '900000000000'])(
       'S1-01 UC-08 the setting "%s", which is not one of the four choices, counts as 100 Mo',
       (value) => {
         store('max_file_bytes', value);
@@ -267,10 +265,7 @@ describe('importing files, slice 1', () => {
     expect(app.files.listPaths('music')).toEqual([]);
   });
 
-  // DEFECT: `holdsSound` (src/adapters/musicMetadataReader.ts) trusts every MP3. Most of them start
-  // with a frame that only describes the others ("Xing" or "Info"), and announces the whole duration.
-  // A file cut just after it is added as a healthy track of 2 seconds.
-  it.failing('S1-06 declares an MP3 file without any sound as damaged', async () => {
+  it('S1-06 declares an MP3 file without any sound as damaged', async () => {
     const report = await app.importFiles(phone.sourceFile('coupé.mp3', buildMp3FileWithoutSound()));
     expect(reasons(report)).toEqual(['Fichier abîmé, lecture impossible']);
   });

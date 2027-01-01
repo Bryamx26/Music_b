@@ -5,19 +5,22 @@ import {
   type GestureResponderEvent,
   type ViewProps,
 } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
+import Svg, { Circle, Path } from 'react-native-svg';
 
 import {
   CIRCULAR_DIAL_SIZE,
+  RING_DIAL_SIZE,
   circularDialPaths,
   followDrag,
   fractionAtPoint,
   isOnDialRing,
   linearDialPaths,
+  ringDialPaths,
 } from '../domain/dial';
 import { colors } from './theme';
 
 const LINEAR_HEIGHT = 46;
+const RING_DISC_RADIUS = 14;
 
 type LinearDialProps = {
   /** From 0 to 1, or `null` when the dial is off. */
@@ -122,3 +125,18 @@ function useRingDrag(size: number, onSeek: (fraction: number) => void) {
 function touchPoint({ nativeEvent }: GestureResponderEvent) {
   return { x: nativeEvent.locationX, y: nativeEvent.locationY };
 }
+
+type RingDialProps = { fraction: number; color: string };
+
+/** Small ring around a disc. Decorative: what it measures is written next to it. */
+export const RingDial = memo(function RingDial({ fraction, color }: RingDialProps) {
+  const paths = useMemo(() => ringDialPaths(fraction), [fraction]);
+  const center = RING_DIAL_SIZE / 2;
+  return (
+    <Svg width={RING_DIAL_SIZE} height={RING_DIAL_SIZE} accessible={false}>
+      <Circle cx={center} cy={center} r={RING_DISC_RADIUS} fill={color} />
+      <Path d={paths.remaining} stroke={colors.white} strokeOpacity={0.35} strokeWidth={1.4} />
+      <Path d={paths.passed} stroke={colors.needle} strokeWidth={1.8} />
+    </Svg>
+  );
+});

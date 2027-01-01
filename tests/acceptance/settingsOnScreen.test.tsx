@@ -1,17 +1,13 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import { renderRouter } from 'expo-router/testing-library';
 
-import { createSettingRepository } from '@/data/settingRepository';
 import type { PickedFile } from '@/domain/importReport';
 import { openAppServices } from '@/services/appServices';
-import { createImportController } from '@/services/importController';
-import { createImportService } from '@/services/importService';
-import { createPlaybackController } from '@/services/playbackController';
-import { createSettingsController } from '@/services/settingsController';
+import { createServices } from '@/services/createServices';
 
 import { createFakeAudioPlayer, type FakeAudioPlayer } from '../support/fakeAudioPlayer';
 import { createPhone, type Phone, type RunningApp } from '../support/phone';
-import { nodeMetadataReader } from '../support/testLibrary';
+import { openAllTracks } from '../support/screens';
 import { buildWavFile } from '../support/wav';
 
 jest.mock('@/services/appServices', () => ({ openAppServices: jest.fn() }));
@@ -30,20 +26,8 @@ describe('the settings, on the screens, and after the app is opened again', () =
   function openApp() {
     app = phone.openApp();
     player = createFakeAudioPlayer();
-    const settings = createSettingRepository(app.database);
-    const importService = createImportService({
-      files: app.files,
-      tracks: app.tracks,
-      settings,
-      metadata: nodeMetadataReader,
-      clock: { now: () => 1_800_000_000_000 },
-    });
-    jest.mocked(openAppServices).mockResolvedValue({
-      library: app.tracks,
-      imports: createImportController({ pickAudioFiles: async () => pickedFiles }, importService),
-      playback: createPlaybackController(player, app.files, settings),
-      settings: createSettingsController(settings),
-    });
+    const picker = { pickAudioFiles: async () => pickedFiles };
+    jest.mocked(openAppServices).mockResolvedValue(createServices({ ...app, picker, player }));
     return renderRouter('src/app');
   }
   async function openAppAgain() {
@@ -95,6 +79,7 @@ describe('the settings, on the screens, and after the app is opened again', () =
     await screen.findByText('Ma musique');
     await importFiles(phone.sourceFile('Jam.wav', buildWavFile(ONE_MINUTE_OF_WAV)));
     await press('Terminer');
+    await openAllTracks();
     await fireEvent.press(await screen.findByRole('button', { name: 'Jam, Inconnu, 1 minute' }));
     await fireEvent.press(screen.getByHintText('Ouvrir le lecteur'));
     await fireEvent.press(await screen.findByRole('switch', { name: 'Lecture aléatoire' }));
@@ -106,6 +91,7 @@ describe('the settings, on the screens, and after the app is opened again', () =
     expect(screen.queryByHintText('Ouvrir le lecteur')).toBeNull();
     expect(player.setMode).toHaveBeenLastCalledWith({ isShuffled: true, repeat: 'one' });
 
+    await openAllTracks();
     await press('Jam, Inconnu, 1 minute');
     await fireEvent.press(screen.getByHintText('Ouvrir le lecteur'));
     expect(await screen.findByRole('switch', { name: 'Lecture aléatoire' })).toBeChecked();

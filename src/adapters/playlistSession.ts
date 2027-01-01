@@ -15,9 +15,13 @@ import {
   lapAround,
   neighbourPlaces,
   orderFrom,
+  placeAfter,
+  placeWithout,
   reachablePlaces,
+  slotWithout,
   trackIndexAt,
-  withoutTrackAt,
+  withoutTrack,
+  type PlaceRange,
   type PlayMode,
   type PlayOrder,
   type Random,
@@ -39,11 +43,22 @@ export type SessionStatus = {
   positionMs: number;
   durationMs: number;
   hasNext: boolean;
-  /** `null` while the track loads: the native player then reports a pause that nobody asked for. */
+  /**
+   * `null` when the native player reports a silence that nobody asked for: the track loads, or this
+   * status comes from the end of the track before.
+   */
   isPlaying: boolean | null;
   /** Nothing follows the track that has just ended. */
   isPlaylistFinished: boolean;
-  hasFailed: boolean;
+};
+
+/** After an error, a native playlist never plays again. */
+export type SessionListener = {
+  onStatus(status: SessionStatus): void;
+  /** The current track cannot be read. */
+  onTrackFailed(): void;
+  /** The track that followed could not be read, but it has just left the order. */
+  onPlaylistLost(): void;
 };
 
 /** What to play, and from where. */
@@ -59,21 +74,23 @@ export type SessionStart = {
  * when it is repeated, so that the phone goes on by itself while JavaScript is paused.
  */
 export class PlaylistSession {
-  private readonly queue: readonly QueueTrack[];
+  private tracks: readonly QueueTrack[];
   private readonly playlist: AudioPlaylist;
   private readonly subscription: { remove(): void };
   private readonly layouts: PlaylistLayouts;
   private order: PlayOrder;
   private place: number;
   private lockScreenTrack: QueueTrack;
+  /** The last known track, when it has ended before JavaScript could give the next ones. */
+  private endedSlot: Slot | null = null;
 
   constructor(
     { queue, order, place }: SessionStart,
     private repeat: RepeatMode,
     private readonly random: Random,
-    private readonly onStatus: (status: SessionStatus) => void,
+    private readonly listener: SessionListener,
   ) {
-    this.queue = queue;
+    this.tracks = queue;
     this.order = extendOrder(order, { start: place, end: place + 1 }, random);
     this.place = place;
     const slot = this.slotAt(place);
@@ -94,8 +111,16 @@ export class PlaylistSession {
     this.subscription = this.playlist.addListener('playlistStatusUpdate', this.handleStatus);
   }
 
+  get queue(): readonly QueueTrack[] {
+    return this.tracks;
+  }
+
   get trackIndex(): number {
     return this.slotAt(this.place).trackIndex;
+  }
+
+  get track(): QueueTrack {
+    return this.trackOf(this.slotAt(this.place));
   }
 
   get hasNext(): boolean {
@@ -106,14 +131,19 @@ export class PlaylistSession {
     return hasTrackBefore(this.order, this.place, this.repeat);
   }
 
-  /** What is left when the current track cannot be read. After the last one, back to the first one. */
+  /** Where to go on from, in a new playlist. */
+  afterCurrentTrack(): SessionStart {
+    const place = placeAfter(this.order, this.place, this.repeat);
+    return { queue: this.tracks, order: this.order, place };
+  }
+
+  /** The same, without the current track, which cannot be read. */
   withoutCurrentTrack(): SessionStart {
-    const { trackIndex } = this;
-    const { order, place } = withoutTrackAt(this.order, this.place);
+    const { order, trackIndex } = this;
     return {
-      queue: this.queue.filter((_, index) => index !== trackIndex),
-      order,
-      place: this.hasNext ? place : order.start,
+      queue: this.tracks.filter((_, index) => index !== trackIndex),
+      order: withoutTrack(order, trackIndex, this.place, this.random),
+      place: placeWithout(order, trackIndex, this.afterCurrentTrack().place),
     };
   }
 
@@ -139,6 +169,13 @@ export class PlaylistSession {
     });
   }
 
+  /** The last known track has ended, but the list goes on. */
+  goOnAfterEnd() {
+    this.endedSlot = this.layouts.latest.find(({ place }) => place === this.place) ?? null;
+    this.playlist.next();
+    this.playlist.play();
+  }
+
   /** Back to the track that starts the list, in the order in which it has been played. */
   returnToFirstTrack() {
     const firstPlace = lapAround(this.order, this.place).start;
@@ -146,11 +183,15 @@ export class PlaylistSession {
     else this.skipTo(firstPlace);
   }
 
+  /** The phone may have reached another track since its last status. */
+  followPhone() {
+    this.place = this.layouts.latest[this.playlist.currentIndex]?.place ?? this.place;
+  }
+
   /** Changes what surrounds the current track, which goes on without noticing. */
   setMode({ isShuffled, repeat }: PlayMode) {
-    // The phone may have reached another track since its last status.
-    const slot = this.layouts.latest[this.playlist.currentIndex] ?? this.slotAt(this.place);
-    this.place = slot.place;
+    this.followPhone();
+    const slot = this.slotAt(this.place);
     if (isShuffled !== this.order.isShuffled) {
       this.order = orderFrom(slot, { ...this.order, isShuffled }, this.random);
     }
@@ -159,6 +200,28 @@ export class PlaylistSession {
       this.applyRepeat();
     }
     this.holdNeighbours(slot.place);
+  }
+
+  /**
+   * Takes a track out of a queue that holds others. The current one gives way to the one that
+   * follows, without changing play or pause. Another one leaves without being noticed.
+   */
+  removeTrack(trackIndex: number) {
+    if (trackIndex === this.trackIndex) this.skipTo(this.afterCurrentTrack().place);
+    this.takeBack((slot) => slot.trackIndex === trackIndex);
+
+    const { order, place } = this;
+    this.tracks = this.tracks.filter((_, index) => index !== trackIndex);
+    this.order = withoutTrack(order, trackIndex, place, this.random);
+    this.place = placeWithout(order, trackIndex, place);
+    this.layouts.renumber((slot) => slotWithout(order, trackIndex, slot));
+    this.holdNeighbours(this.place);
+  }
+
+  /** Changes what is written about a track, not its sound. */
+  replaceTrack(trackIndex: number, newTrack: QueueTrack) {
+    this.tracks = this.tracks.map((track, index) => (index === trackIndex ? newTrack : track));
+    this.showOnLockScreen(this.track);
   }
 
   /** Silences the playlist for good, but keeps its hold on the lock screen until `dispose`. */
@@ -174,22 +237,31 @@ export class PlaylistSession {
 
   private readonly handleStatus = (status: NativeStatus) => {
     const slot = this.layouts.findSlot(status);
+    if (slot && this.layouts.latest.includes(slot)) this.follow(slot, status);
     // Otherwise, the order has changed since this status, and the phone is elsewhere.
-    if (!slot || !this.layouts.latest.includes(slot)) return;
+    else if (status.error) this.listener.onPlaylistLost();
+  };
+
+  private follow(slot: Slot, status: NativeStatus) {
     this.place = slot.place;
     this.holdNeighbours(slot.place);
-    this.showOnLockScreen(this.trackOf(slot));
-    this.onStatus({
+    if (status.error) {
+      this.listener.onTrackFailed();
+      return;
+    }
+    if (slot !== this.endedSlot) this.endedSlot = null;
+    const track = this.trackOf(slot);
+    this.showOnLockScreen(track);
+    this.listener.onStatus({
       trackIndex: slot.trackIndex,
       positionMs: status.currentTime * 1000,
       // The phone reports 0 until it has opened the file.
-      durationMs: status.duration * 1000 || this.trackOf(slot).durationMs,
+      durationMs: status.duration * 1000 || track.durationMs,
       hasNext: this.hasNext,
-      isPlaying: status.isLoaded ? status.playing : null,
+      isPlaying: status.isLoaded && !this.endedSlot ? status.playing : null,
       isPlaylistFinished: status.didJustFinish,
-      hasFailed: Boolean(status.error),
     });
-  };
+  }
 
   /**
    * Repeating the whole list is not left to the phone: it would repeat the few tracks it knows.
@@ -207,24 +279,32 @@ export class PlaylistSession {
     const neighbours = neighbourPlaces(this.order, place, this.repeat);
     this.order = extendOrder(this.order, neighbours, this.random);
     const reachable = reachablePlaces(this.order, place, this.repeat);
-    const isOutOfOrder = (slot: Slot) =>
-      slot.place < reachable.start ||
-      slot.place >= reachable.end ||
-      slot.trackIndex !== trackIndexAt(this.order, slot.place);
-
-    let index = this.layouts.latest.findIndex(isOutOfOrder);
-    while (index >= 0) {
-      this.removeAt(index);
-      index = this.layouts.latest.findIndex(isOutOfOrder);
-    }
+    this.takeBack(
+      (slot) =>
+        !isWithin(reachable, slot.place) ||
+        slot.trackIndex !== trackIndexAt(this.order, slot.place),
+    );
     for (let neighbour = neighbours.start; neighbour < neighbours.end; neighbour += 1) {
       this.hold(neighbour);
+    }
+  }
+
+  private takeBack(isUnwanted: (slot: Slot) => boolean) {
+    let index = this.layouts.latest.findIndex(isUnwanted);
+    while (index >= 0) {
+      this.layouts.recordRemoval(index);
+      this.playlist.remove(index);
+      index = this.layouts.latest.findIndex(isUnwanted);
     }
   }
 
   private skipTo(place: number) {
     this.hold(place);
     this.playlist.skipTo(this.layouts.latest.findIndex((slot) => slot.place === place));
+    this.place = place;
+    // The phone knows nothing of the places: it would jump over the gap between here and the others.
+    const neighbours = neighbourPlaces(this.order, place, this.repeat);
+    this.takeBack((slot) => !isWithin(neighbours, slot.place));
     this.holdNeighbours(place);
   }
 
@@ -235,11 +315,6 @@ export class PlaylistSession {
     const index = slots.filter((other) => other.place < place).length;
     this.layouts.recordInsertion(slot, index);
     this.playlist.insert(this.sourceOf(slot), index);
-  }
-
-  private removeAt(index: number) {
-    this.layouts.recordRemoval(index);
-    this.playlist.remove(index);
   }
 
   private showOnLockScreen(track: QueueTrack) {
@@ -255,14 +330,18 @@ export class PlaylistSession {
   }
 
   private trackOf({ trackIndex }: Slot): QueueTrack {
-    const track = this.queue[trackIndex];
-    if (!track) throw new RangeError(`No track ${trackIndex} in a queue of ${this.queue.length}.`);
+    const track = this.tracks[trackIndex];
+    if (!track) throw new RangeError(`No track ${trackIndex} in a queue of ${this.tracks.length}.`);
     return track;
   }
 
   private sourceOf(slot: Slot) {
     return { uri: this.trackOf(slot).audioUri };
   }
+}
+
+function isWithin({ start, end }: PlaceRange, place: number): boolean {
+  return place >= start && place < end;
 }
 
 /**

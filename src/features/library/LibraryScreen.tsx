@@ -1,93 +1,144 @@
 import { FlashList } from '@shopify/flash-list';
-import { useCallback } from 'react';
-import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { useCallback, useState } from 'react';
+import { StyleSheet, Text, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import type { Track } from '@/domain/track';
+import type { CollectionSummary, Section } from '@/domain/collection';
+import type { LibraryReader } from '@/domain/ports';
+import { PickerFailure } from '@/features/import/PickerFailure';
 import { useStartImport } from '@/features/import/useImport';
+import { useScreenMoves } from '@/features/navigation/useScreenMoves';
+import { ListBar } from '@/features/player/ListBar';
 import { NowPlaying } from '@/features/player/NowPlaying';
 import { useCurrentTrack } from '@/features/player/usePlayback';
-import { useServices } from '@/services/ServicesContext';
 import { STRINGS } from '@/strings';
 import { Backdrop } from '@/ui/Backdrop';
-import { Button } from '@/ui/Button';
+import { Button, IconButton } from '@/ui/Button';
 import { DotNumber } from '@/ui/DotNumber';
 import { EmptyState } from '@/ui/EmptyState';
 import { backdrops, colors, spacing, textStyles } from '@/ui/theme';
 
-import { LibraryRow } from './LibraryRow';
-import { useTracks } from './useTracks';
+import { CollectionTile } from './CollectionTile';
+import { NewCategoryTile } from './NewCategoryTile';
+import { SectionTabs } from './SectionTabs';
+import { useLibraryReading } from './useLibraryReading';
 
+const COLUMN_COUNT = 2;
+/** Under this width, the title and its two buttons only fit in a row with a tighter button. */
+const NARROW_WIDTH = 380;
+const NEW_CATEGORY = 'new category';
+type GridItem = CollectionSummary | typeof NEW_CATEGORY;
+
+/** "Ma musique": what plays, then the library as tiles. It never reads the tracks one by one. */
 export function LibraryScreen() {
-  const { playback } = useServices();
   const insets = useSafeAreaInsets();
-  const tracks = useTracks();
-  const currentTrackId = useCurrentTrack()?.id ?? null;
-  const { startImport, hasPickerFailed } = useStartImport();
-
-  const openTrack = useCallback(
-    ({ id, isMissing }: Track) => {
-      if (isMissing) void startImport();
-      else if (tracks) playback.playList(tracks, id);
-    },
-    [playback, startImport, tracks],
+  const [section, setSection] = useState<Section>('category');
+  const trackCount = useLibraryReading(countTracks);
+  const items = useLibraryReading(
+    useCallback((library: LibraryReader) => readGrid(library, section), [section]),
   );
+  const { startImport, hasPickerFailed } = useStartImport();
+  const [barHeight, setBarHeight] = useState(0);
+  const { isScrolledOut, onScroll, onLayout } = useScrolledOut();
+  const isEmpty = trackCount === 0;
 
   return (
     <View style={styles.screen}>
       <Backdrop halos={backdrops.library} />
       <FlashList
-        data={tracks ?? []}
-        extraData={currentTrackId}
-        keyExtractor={({ id }) => String(id)}
-        renderItem={({ item }) => (
-          <LibraryRow track={item} isCurrent={item.id === currentTrackId} onOpen={openTrack} />
+        data={isEmpty ? [] : items}
+        numColumns={COLUMN_COUNT}
+        keyExtractor={keyOf}
+        renderItem={({ item, index }) => (
+          <View style={index % COLUMN_COUNT === 0 ? styles.leftCell : styles.rightCell}>
+            {item === NEW_CATEGORY ? <NewCategoryTile /> : <CollectionTile summary={item} />}
+          </View>
         )}
         ListHeaderComponent={
-          <LibraryHeader
-            trackCount={tracks?.length ?? null}
-            hasPickerFailed={hasPickerFailed}
-            onImport={startImport}
-          />
+          <View style={styles.header}>
+            <View style={styles.top} onLayout={onLayout}>
+              <LibraryTitle canSearch={!isEmpty} onImport={startImport} />
+              {hasPickerFailed && <PickerFailure />}
+              <LibrarySummary trackCount={trackCount} onImport={startImport} />
+            </View>
+            {!isEmpty && <SectionTabs section={section} onChange={setSection} />}
+          </View>
         }
-        contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: insets.bottom + 24 }}
+        maintainVisibleContentPosition={{ disabled: true }}
+        onScroll={onScroll}
+        scrollEventThrottle={32}
+        contentContainerStyle={{
+          paddingTop: insets.top + 12,
+          paddingBottom: Math.max(barHeight, insets.bottom) + 16,
+        }}
       />
+      <ListBar isPlayerShown={isScrolledOut} onHeightChange={setBarHeight} />
     </View>
   );
 }
 
-type LibraryHeaderProps = {
-  /** `null` until the library has been read. */
-  trackCount: number | null;
-  hasPickerFailed: boolean;
-  onImport: () => void;
-};
+const countTracks = (library: LibraryReader) => library.countTracks();
 
-function LibraryHeader({ trackCount, hasPickerFailed, onImport }: LibraryHeaderProps) {
+function readGrid(library: LibraryReader, section: Section): readonly GridItem[] {
+  const tiles = library.listSection(section);
+  if (section !== 'category') return tiles;
+  const allTracks = library.findCollection({ type: 'all' });
+  return [...(allTracks ? [allTracks] : []), ...tiles, NEW_CATEGORY];
+}
+
+function keyOf(item: GridItem): string {
+  return item === NEW_CATEGORY ? item : JSON.stringify(item.collection);
+}
+
+/** Tells when the current track, at the top of the page, has left the screen. */
+function useScrolledOut() {
+  const [topHeight, setTopHeight] = useState(0);
+  const [isScrolledOut, setIsScrolledOut] = useState(false);
+  return {
+    isScrolledOut,
+    onLayout: ({ nativeEvent }: LayoutChangeEvent) => setTopHeight(nativeEvent.layout.height),
+    onScroll: ({ nativeEvent }: { nativeEvent: { contentOffset: { y: number } } }) =>
+      setIsScrolledOut(nativeEvent.contentOffset.y > topHeight),
+  };
+}
+
+function LibraryTitle({ canSearch, onImport }: { canSearch: boolean; onImport: () => void }) {
+  const { open } = useScreenMoves();
+  const { width } = useWindowDimensions();
   return (
-    <View style={styles.header}>
-      <View style={styles.titleBar}>
-        <Text accessibilityRole="header" style={styles.title}>
-          {STRINGS.library.title}
-        </Text>
-        <Button label={STRINGS.library.import} icon="plus" onPress={onImport} />
+    <View style={styles.titleBar}>
+      <Text accessibilityRole="header" style={styles.title}>
+        {STRINGS.library.title}
+      </Text>
+      <View style={styles.actions}>
+        {canSearch && (
+          <IconButton
+            icon="search"
+            iconSize={20}
+            label={STRINGS.search.open}
+            variant="outlined"
+            onPress={() => open('/search')}
+          />
+        )}
+        <Button
+          label={STRINGS.library.import}
+          icon="plus"
+          onPress={onImport}
+          style={width < NARROW_WIDTH ? styles.narrowButton : undefined}
+        />
       </View>
-      {hasPickerFailed && (
-        <Text accessibilityRole="alert" style={styles.alert}>
-          {STRINGS.library.pickerFailed}
-        </Text>
-      )}
-      <LibrarySummary trackCount={trackCount} onImport={onImport} />
     </View>
   );
 }
 
-function LibrarySummary({ trackCount, onImport }: Omit<LibraryHeaderProps, 'hasPickerFailed'>) {
+type LibrarySummaryProps = { trackCount: number; onImport: () => void };
+
+/** Main number of the page: the time of the current track, or how many there are. */
+function LibrarySummary({ trackCount, onImport }: LibrarySummaryProps) {
   const { width } = useWindowDimensions();
   const track = useCurrentTrack();
 
   if (track) return <NowPlaying track={track} width={width - 2 * spacing.screen} />;
-  if (trackCount === null) return null;
   if (trackCount > 0) return <TrackCount count={trackCount} />;
   return (
     <EmptyState
@@ -112,24 +163,32 @@ function TrackCount({ count }: { count: number }) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.smokeBottom },
-  header: { paddingHorizontal: spacing.screen, paddingBottom: 24, gap: 26 },
+  header: { paddingBottom: 12, gap: 24 },
+  top: { gap: 26 },
   titleBar: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 8,
+    columnGap: 4,
+    rowGap: 8,
+    paddingHorizontal: spacing.screen,
   },
+  narrowButton: { paddingLeft: 14, gap: 8 },
   title: { ...textStyles.screenTitle, color: colors.white },
-  // On a dark background: a halo would make this color hard to read.
-  alert: {
-    ...textStyles.body,
-    color: colors.alert,
-    backgroundColor: colors.panel,
-    paddingHorizontal: 18,
-    paddingVertical: 14,
-    borderRadius: 29,
-  },
+  actions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   count: { alignItems: 'center', gap: 4, paddingVertical: 24 },
   countLabel: { ...textStyles.body, color: colors.gray },
+  leftCell: {
+    flexGrow: 1,
+    paddingLeft: spacing.screen,
+    paddingRight: spacing.tileGap / 2,
+    paddingBottom: spacing.tileGap,
+  },
+  rightCell: {
+    flexGrow: 1,
+    paddingLeft: spacing.tileGap / 2,
+    paddingRight: spacing.screen,
+    paddingBottom: spacing.tileGap,
+  },
 });

@@ -31,7 +31,7 @@ export type ImportService = {
   ): Promise<ImportReport>;
 };
 
-type ImportResult = Result<{ sizeBytes: number }, ImportRejection>;
+type ImportResult = Result<{ sizeBytes: number; trackId: number }, ImportRejection>;
 
 export function createImportService(dependencies: ImportDependencies): ImportService {
   const { files, metadata, tracks, settings } = dependencies;
@@ -101,8 +101,8 @@ export function createImportService(dependencies: ImportDependencies): ImportSer
     if (!details) return fail({ code: 'DAMAGED' });
     if (!isCodecSupported(details.codec)) return fail({ code: 'UNSUPPORTED_CODEC' });
 
-    await storage.store({ ...copy, ...content.value, contentHash }, details, knownTrack);
-    return ok({ sizeBytes: content.value.sizeBytes });
+    const trackId = await storage.store({ ...copy, ...content.value, contentHash }, details);
+    return ok({ sizeBytes: content.value.sizeBytes, trackId });
   }
 
   return { importFiles };
@@ -110,7 +110,7 @@ export function createImportService(dependencies: ImportDependencies): ImportSer
 
 function toOutcome(fileName: string, result: ImportResult): ImportOutcome {
   return result.ok
-    ? { fileName, status: 'added', sizeBytes: result.value.sizeBytes }
+    ? { fileName, status: 'added', ...result.value }
     : { fileName, status: 'rejected', rejection: result.problem };
 }
 

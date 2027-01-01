@@ -4,12 +4,11 @@ import { AppState, type AppStateStatus } from 'react-native';
 
 import type { PickedFile } from '@/domain/importReport';
 import { openAppServices } from '@/services/appServices';
-import { createImportController } from '@/services/importController';
-import { createPlaybackController } from '@/services/playbackController';
-import { createSettingsController } from '@/services/settingsController';
+import { createServices } from '@/services/createServices';
 
 import { createFakeAudioPlayer, type FakeAudioPlayer } from '../support/fakeAudioPlayer';
 import { createPhone, type Phone, type RunningApp } from '../support/phone';
+import { openAllTracks } from '../support/screens';
 import { createTestLibrary, type TestLibrary } from '../support/testLibrary';
 import { buildWavFile } from '../support/wav';
 
@@ -30,15 +29,8 @@ describe('the screens', () => {
     library = createTestLibrary();
     player = createFakeAudioPlayer();
     pickAudioFiles = async () => [];
-    jest.mocked(openAppServices).mockResolvedValue({
-      library: library.tracks,
-      imports: createImportController(
-        { pickAudioFiles: () => pickAudioFiles() },
-        library.importService,
-      ),
-      playback: createPlaybackController(player, library.files, library.settings),
-      settings: createSettingsController(library.settings),
-    });
+    const picker = { pickAudioFiles: () => pickAudioFiles() };
+    jest.mocked(openAppServices).mockResolvedValue(createServices({ ...library, picker, player }));
   });
   afterEach(() => {
     library.remove();
@@ -63,6 +55,7 @@ describe('the screens', () => {
     await library.importService.importFiles(files, () => undefined);
     await renderRouter('src/app');
     await screen.findByText('Ma musique');
+    await openAllTracks();
   }
 
   /** Two tracks whose files are about to prove unreadable, in a queue that is playing. */

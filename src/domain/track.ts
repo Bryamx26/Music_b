@@ -23,6 +23,9 @@ export type TrackDetails = {
   durationMs: number;
 };
 
+/** What the user can correct. */
+export type TrackTags = Pick<TrackDetails, 'title' | 'artist' | 'album' | 'genre'>;
+
 export type TrackFiles = {
   filePath: string;
   artworkPath: string | null;
