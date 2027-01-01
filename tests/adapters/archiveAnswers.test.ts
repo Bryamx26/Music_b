@@ -222,3 +222,50 @@ describe('answer about an album', () => {
     expect(coverAmong({ name: 'cover.png', format: 'PNG' })).toBeNull();
   });
 });
+
+describe('any answer', () => {
+  const ODD_VALUES = [
+    null,
+    true,
+    0,
+    -1,
+    1e308,
+    '',
+    ' ',
+    '\u0000',
+    '../..',
+    [],
+    [null],
+    {},
+    { a: 1 },
+  ];
+
+  /** The same answer, with each of its fields replaced in turn by each of these values. */
+  function* spoil(value: unknown): Generator<unknown> {
+    yield* ODD_VALUES;
+    if (typeof value !== 'object' || value === null) return;
+    for (const [key, child] of Object.entries(value)) {
+      for (const oddChild of spoil(child)) {
+        const copy: unknown = Array.isArray(value) ? [...value] : { ...value };
+        (copy as Record<string, unknown>)[key] = oddChild;
+        yield copy;
+      }
+    }
+  }
+
+  it('never throws, whatever field is strange', () => {
+    for (const answer of spoil(SEARCH_ANSWER)) {
+      expect(() => readSearchAnswer(answer, 1)).not.toThrow();
+    }
+    for (const answer of spoil(ALBUM_ANSWER)) {
+      const album = readAlbumAnswer(answer, 'gv385');
+      for (const { sizeBytes, title, md5: hash } of album?.tracks ?? []) {
+        expect([
+          Number.isSafeInteger(sizeBytes) && sizeBytes > 0,
+          title.length > 0,
+          hash.length,
+        ]).toEqual([true, true, 32]);
+      }
+    }
+  });
+});
