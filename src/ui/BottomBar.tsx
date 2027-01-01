@@ -17,7 +17,7 @@ type BottomBarProps = PropsWithChildren<{
 
 /**
  * Floating bar over the bottom of a list, above the buttons of Android. Each child is a row: the
- * mini-player, the action of the screen and, later, the tabs. Without any child, there is no bar.
+ * mini-player, the action of the screen, the tabs. Without any child, there is no bar.
  */
 export function BottomBar({ onHeightChange, children }: BottomBarProps) {
   const insets = useSafeAreaInsets();

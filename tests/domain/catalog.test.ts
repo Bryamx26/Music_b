@@ -27,22 +27,19 @@ it('adds the new albums of a page, each of them once', () => {
 });
 
 describe('tracks of an album to download', () => {
-  const tracks = ['there', 'heavy', 'coming', 'failed', 'free'].map((name) =>
+  const tracks = ['there', 'heavy', 'coming', 'free', 'other'].map((name) =>
     buildCatalogTrack({ sourceId: name, sizeBytes: name === 'heavy' ? 101 : 100 }),
   );
   const conditions: DownloadConditions = {
     isKnown: (sourceId) => sourceId === 'there',
+    isOnItsWay: (sourceId) => sourceId === 'coming',
     limitBytes: 100,
-    downloads: {
-      coming: { status: 'queued' },
-      failed: { status: 'failed', problem: { code: 'INTERRUPTED' } },
-    },
   };
 
   it('are neither there, nor too heavy, nor on their way', () => {
     expect(tracksToDownload(tracks, conditions).map(({ sourceId }) => sourceId)).toEqual([
-      'failed',
       'free',
+      'other',
     ]);
   });
 });

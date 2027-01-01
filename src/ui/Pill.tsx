@@ -6,6 +6,8 @@ import { useFocusOutline } from './useFocusOutline';
 
 type PillProps = {
   label: string;
+  /** What a screen reader says instead, when the label alone is not clear. */
+  spokenLabel?: string;
   /** One choice among others, several possible choices, or a simple action. */
   role: 'tab' | 'checkbox' | 'button';
   isSelected?: boolean;
@@ -18,14 +20,15 @@ type PillProps = {
 
 /** Short choice in a row of others. Outlined, then filled once selected. */
 export function Pill(props: PillProps) {
-  const { label, role, isSelected = false, tile, icon, onPress, style } = props;
+  const { label, spokenLabel = label, role, isSelected = false, tile, icon } = props;
+  const { onPress, style } = props;
   const focus = useFocusOutline();
   const fill = tile?.base ?? colors.white;
   const ink = isSelected ? (tile?.text ?? colors.night) : colors.white;
   return (
     <Pressable
       accessibilityRole={role}
-      accessibilityLabel={label}
+      accessibilityLabel={spokenLabel}
       accessibilityState={role === 'checkbox' ? { checked: isSelected } : { selected: isSelected }}
       onPress={onPress}
       {...focus.handlers}

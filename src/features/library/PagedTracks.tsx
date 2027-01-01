@@ -20,7 +20,7 @@ type PagedTracksProps = {
   renderTrack: (track: Track) => ReactElement;
   /** What the rows depend on, besides their track. */
   extraData?: unknown;
-  /** Main button of the screen, under the mini-player. */
+  /** Main button of the screen, under the mini-player. It takes the place of the tabs. */
   action?: ReactElement;
 };
 
@@ -55,7 +55,7 @@ export function PagedTracks(props: PagedTracksProps) {
         keyboardDismissMode="on-drag"
         contentContainerStyle={{ paddingBottom: Math.max(barHeight, insets.bottom) + 16 }}
       />
-      <ListBar action={action} onHeightChange={setBarHeight} />
+      <ListBar tab={action ? undefined : 'library'} action={action} onHeightChange={setBarHeight} />
     </View>
   );
 }

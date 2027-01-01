@@ -25,6 +25,8 @@ export function useScreenMoves() {
       open: (href: Href) => once(() => router.push(href)),
       replaceWith: (href: Href) => once(() => router.replace(href)),
       goBack: () => once(() => router.back()),
+      /** To a screen of the bottom bar. Closes what is open over it. */
+      switchTo: (tab: Href) => once(() => router.dismissTo(tab)),
     };
   }, [router]);
 }

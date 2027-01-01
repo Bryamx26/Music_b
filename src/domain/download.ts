@@ -40,18 +40,18 @@ export function canBeRetried({ code }: DownloadProblem): boolean {
 /** What is known about the tracks of an album, besides the catalogue. */
 export type DownloadConditions = {
   isKnown: (sourceId: string) => boolean;
+  isOnItsWay: (sourceId: string) => boolean;
   limitBytes: number;
-  downloads: Downloads;
 };
 
 /** The tracks that "download the album" concerns: neither there already, nor too large, nor on their way. */
 export function tracksToDownload(
   tracks: readonly CatalogTrack[],
-  { isKnown, limitBytes, downloads }: DownloadConditions,
+  { isKnown, isOnItsWay, limitBytes }: DownloadConditions,
 ): CatalogTrack[] {
   return tracks.filter(
     ({ sourceId, sizeBytes }) =>
-      !isKnown(sourceId) && sizeBytes <= limitBytes && !isPending(downloads[sourceId]),
+      !isKnown(sourceId) && !isOnItsWay(sourceId) && sizeBytes <= limitBytes,
   );
 }
 

@@ -24,6 +24,7 @@ export const colors = {
   scrim: 'rgba(8,8,10,0.62)',
   discOutline: 'rgba(255,255,255,0.35)',
   discRim: 'rgba(255,255,255,0.05)',
+  coverRing: 'rgba(255,255,255,0.22)',
   playGlow: 'rgba(255,255,255,0.3)',
 } as const;
 
@@ -101,6 +102,43 @@ export const backdrops = {
     { color: '#3A7A80', opacity: 0.5, centerX: -0.14, centerY: 0.04, radiusX: 200, radiusY: 260 },
     { color: '#9A9CA3', opacity: 0.3, centerX: 1.18, centerY: 0.7, radiusX: 130, radiusY: 300 },
   ],
+  catalog: [
+    { color: '#3A7A80', opacity: 0.55, centerX: 1.12, centerY: -0.1, radiusX: 240, radiusY: 200 },
+    {
+      color: tiles.blue.base,
+      opacity: 0.34,
+      centerX: -0.06,
+      centerY: 0.76,
+      radiusX: 160,
+      radiusY: 260,
+    },
+  ],
+  settings: [
+    {
+      color: tiles.blue.base,
+      opacity: 0.42,
+      centerX: -0.06,
+      centerY: 0.3,
+      radiusX: 170,
+      radiusY: 260,
+    },
+    {
+      color: tiles.yellow.base,
+      opacity: 0.3,
+      centerX: 1.23,
+      centerY: 0.22,
+      radiusX: 170,
+      radiusY: 300,
+    },
+    {
+      color: colors.shadow,
+      opacity: 0.9,
+      centerX: 0.5,
+      centerY: 0.25,
+      radiusX: 210,
+      radiusY: 180,
+    },
+  ],
   importReport: [
     {
       color: tiles.orange.base,
@@ -135,6 +173,7 @@ export const textStyles = {
     lineHeight: 35,
     letterSpacing: -1.05,
   },
+  albumTitle: { fontFamily: fonts.text, fontSize: 24, lineHeight: 29, letterSpacing: -0.72 },
   tileCount: { fontFamily: fonts.text, fontSize: 32, lineHeight: 34, letterSpacing: -1.28 },
   screenTitle: { fontFamily: fonts.text, fontSize: 26, lineHeight: 32, letterSpacing: -0.78 },
   trackTitle: { fontFamily: fonts.text, fontSize: 27, lineHeight: 33, letterSpacing: -0.95 },

@@ -72,7 +72,7 @@ export function LibraryScreen() {
           paddingBottom: Math.max(barHeight, insets.bottom) + 16,
         }}
       />
-      <ListBar isPlayerShown={isScrolledOut} onHeightChange={setBarHeight} />
+      <ListBar tab="library" isPlayerShown={isScrolledOut} onHeightChange={setBarHeight} />
     </View>
   );
 }
@@ -135,6 +135,7 @@ type LibrarySummaryProps = { trackCount: number; onImport: () => void };
 
 /** Main number of the page: the time of the current track, or how many there are. */
 function LibrarySummary({ trackCount, onImport }: LibrarySummaryProps) {
+  const { switchTo } = useScreenMoves();
   const { width } = useWindowDimensions();
   const track = useCurrentTrack();
 
@@ -145,6 +146,7 @@ function LibrarySummary({ trackCount, onImport }: LibrarySummaryProps) {
       title={STRINGS.library.emptyTitle}
       body={STRINGS.library.emptyBody}
       action={{ label: STRINGS.library.import, icon: 'plus', onPress: onImport }}
+      otherAction={{ label: STRINGS.library.openCatalog, onPress: () => switchTo('/catalog') }}
     />
   );
 }

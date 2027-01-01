@@ -1,7 +1,23 @@
+import type { CatalogProblem, CatalogStyle } from './domain/catalog';
 import type { CategoryNameProblem } from './domain/category';
 import type { Collection, CollectionSummary } from './domain/collection';
+import type { DownloadProblem, DownloadState } from './domain/download';
 import type { ImportRejection } from './domain/importReport';
 import { formatClock, toClockTime } from './domain/time';
+import { licenseCode } from './domain/webLinks';
+
+const BYTES_PER_MEGABYTE = 1_000_000;
+const BYTES_PER_GIGABYTE = 1_000_000_000;
+
+const RESERVE_NOTE = 'L’app laisse toujours 1 Go libre pour que ton téléphone fonctionne bien.';
+
+/** For each limit in megabytes: MP3 at 320 kbit/s, FLAC at about 900. */
+const LISTENING_TIMES: Record<number, string | undefined> = {
+  50: 'Environ 20 min de MP3.',
+  100: 'Environ 40 min de MP3, ou 15 min de FLAC.',
+  200: 'Environ 1 h 20 de MP3, ou 30 min de FLAC.',
+  500: 'Environ 3 h 25 de MP3, ou 1 h 15 de FLAC.',
+};
 
 /** Every text shown to the user. The tone is described in design.md. */
 export const STRINGS = {
@@ -9,6 +25,10 @@ export const STRINGS = {
   restart: 'Relancer',
   back: 'Retour',
   close: 'Fermer',
+  retry: 'Réessayer',
+  linkFailed: 'Aucun navigateur ne s’ouvre. Installe ou active un navigateur, puis réessaie.',
+
+  tabs: { library: 'Ma musique', catalog: 'Catalogue', settings: 'Réglages' },
 
   library: {
     title: 'Ma musique',
@@ -16,6 +36,7 @@ export const STRINGS = {
     openPlayer: 'Ouvrir le lecteur',
     emptyTitle: 'Ajoute ta première musique',
     emptyBody: 'Choisis des fichiers MP3, M4A, FLAC ou WAV sur ton téléphone.',
+    openCatalog: 'Ouvrir le catalogue',
     trackCountLabel: (count: number) => (count > 1 ? 'morceaux' : 'morceau'),
     noTrack: 'Aucun morceau',
     missingFile: 'Fichier absent, réimporte-le',
@@ -35,6 +56,7 @@ export const STRINGS = {
     hint: 'Écris un titre, un artiste ou un album. Les accents ne comptent pas.',
     noResult: (text: string) => `Rien pour “${text}” dans ta musique`,
     noResultAdvice: 'Essaie un seul mot, ou le début d’un mot.',
+    searchCatalog: 'Chercher dans le catalogue',
   },
 
   collection: {
@@ -154,8 +176,79 @@ export const STRINGS = {
   },
 
   settings: {
+    title: 'Réglages',
+    freeSpace: 'Espace libre',
+    freeSpaceUnit: (freeUnit: string, totalBytes: number) =>
+      `${freeUnit} sur ${formatSize(totalBytes)}`,
+    usedSpace: (usedBytes: number, musicBytes: number) =>
+      `${formatSize(usedBytes)} utilisés, dont ${formatSize(musicBytes)} de musique`,
+    spaceNote: (musicBytes: number) =>
+      musicBytes > 0 ? `Ta musique prend ${formatSize(musicBytes)}. ${RESERVE_NOTE}` : RESERVE_NOTE,
     maxFileSize: 'Poids maximum d’un fichier, en Mo',
     megabytes: (count: number) => `${count} mégaoctets`,
+    limitNote: (limitBytes: number) =>
+      `${LISTENING_TIMES[countMegabytes(limitBytes)] ?? ''} Baisser la limite ne supprime rien.`.trim(),
+    credits: 'Crédits et licences des morceaux',
+    battery: 'La musique se coupe écran éteint ?',
+    privacy:
+      'Quand tu utilises le catalogue, Internet Archive voit ton adresse IP et tes recherches, comme si tu visitais son site.',
+    version: (version: string) => `Version ${version}`,
+  },
+
+  battery: {
+    explanation: [
+      'Certains téléphones arrêtent les apps pour économiser la batterie, même pendant la lecture.',
+      'Dans les réglages Android de l’app, touche « Batterie », parfois nommé « Utilisation de la batterie », puis choisis « Sans restriction ».',
+    ],
+    openSettings: 'Ouvrir les réglages Android',
+  },
+
+  credits: {
+    title: 'Crédits et licences',
+    intro:
+      'Ces morceaux viennent d’Internet Archive. Leurs auteurs les partagent sous ces licences.',
+    album: 'Page de l’album',
+    albumLabel: (title: string) => `Page de l’album de ${title}`,
+    licenseLabel: (license: string, title: string) => `Licence ${license} de ${title}`,
+    emptyTitle: 'Aucun morceau du catalogue',
+    emptyBody: 'Ceux que tu télécharges apparaîtront ici, avec leur auteur et leur licence.',
+  },
+
+  catalog: {
+    title: 'Catalogue',
+    subtitle: 'Musique libre, hébergée par Internet Archive',
+    field: 'Titre, artiste ou style',
+    stylesHeading: 'Ou touche un style',
+    styles: {
+      ambient: 'Ambient',
+      jazz: 'Jazz',
+      electronic: 'Électro',
+      rock: 'Rock',
+      'hip-hop': 'Hip-hop',
+      classical: 'Classique',
+    } satisfies Record<CatalogStyle, string>,
+    albumCount: (count: number) => `${formatCount(count)} ${count > 1 ? 'albums' : 'album'}`,
+    loading: 'Recherche en cours',
+    noResult: (text: string) => `Rien pour “${text}” dans le catalogue`,
+    noResultAdvice: 'Essaie un seul mot, ou un style en anglais.',
+    openLibrary: 'Ouvrir ma musique',
+  },
+
+  album: {
+    title: 'Album',
+    loading: 'Ouverture de l’album',
+    license: (license: string) => `Licence ${license}`,
+    downloadAll: (bytes: number) => `Télécharger l’album, ${formatMegabytes(bytes)}`,
+    cancelAll: 'Annuler les téléchargements',
+    allThere: 'Tout l’album est dans ta musique.',
+    restTooLarge: 'Ce qui reste dépasse ta limite.',
+    inLibrary: 'dans ta musique',
+    queued: 'En attente',
+    download: (title: string) => `Télécharger ${title}`,
+    cancel: (title: string) => `Annuler le téléchargement de ${title}`,
+    retry: (title: string) => `Réessayer de télécharger ${title}`,
+    changeLimit: 'Limite',
+    limitTitle: 'Change ta limite',
   },
 
   failure: {
@@ -194,10 +287,14 @@ export function describeNameProblem(problem: CategoryNameProblem): string {
   }
 }
 
+export function describeTooLarge(sizeBytes: number, limitBytes: number): string {
+  return `${formatMegabytes(sizeBytes)}, ta limite est de ${formatMegabytes(limitBytes)}`;
+}
+
 export function describeRejection(rejection: ImportRejection): string {
   switch (rejection.code) {
     case 'TOO_LARGE':
-      return `${formatMegabytes(rejection.sizeBytes)}, ta limite est de ${formatMegabytes(rejection.limitBytes)}`;
+      return describeTooLarge(rejection.sizeBytes, rejection.limitBytes);
     case 'UNSUPPORTED_FORMAT':
       return 'Format non pris en charge. Choisis un MP3, M4A, FLAC ou WAV.';
     case 'NO_SPACE':
@@ -213,6 +310,71 @@ export function describeRejection(rejection: ImportRejection): string {
     case 'UNEXPECTED':
       return 'Import impossible. Réessaie.';
   }
+}
+
+export function describeCatalogProblem(problem: CatalogProblem): string {
+  switch (problem.code) {
+    case 'OFFLINE':
+      return 'Pas de connexion. Ta musique reste disponible.';
+    case 'NOT_RESPONDING':
+      return 'Le catalogue ne répond pas. Réessaie dans un moment.';
+    case 'TOO_MANY_REQUESTS':
+      return describePause(problem.retryAfterMs);
+    case 'GONE':
+      return 'Cet album n’est plus disponible.';
+  }
+}
+
+export function describeDownloadProblem(problem: DownloadProblem): string {
+  switch (problem.code) {
+    case 'INTERRUPTED':
+      return 'Téléchargement interrompu.';
+    case 'INCOMPLETE':
+      return 'Fichier reçu incomplet.';
+    case 'DAMAGED':
+    case 'UNSUPPORTED_FORMAT':
+      return 'Fichier abîmé dans le catalogue, lecture impossible.';
+    case 'UNSUPPORTED_CODEC':
+      return 'Fichier en ALAC, qu’Android ne lit pas partout.';
+    case 'COPY_FAILED':
+    case 'UNEXPECTED':
+      return 'Téléchargement impossible. Réessaie.';
+    case 'TOO_LARGE':
+    case 'NO_SPACE':
+    case 'DUPLICATE':
+      return describeRejection(problem);
+    default:
+      return describeCatalogProblem(problem);
+  }
+}
+
+/** What a download is doing, under the title of its track. */
+export function describeDownload(state: DownloadState, sizeBytes: number): string {
+  switch (state.status) {
+    case 'queued':
+      return `${STRINGS.album.queued}, ${formatMegabytes(sizeBytes)}`;
+    case 'running': {
+      const { receivedBytes } = state;
+      const percent = Math.floor((receivedBytes / sizeBytes) * 100);
+      const receivedMegabytes = Math.floor(receivedBytes / BYTES_PER_MEGABYTE);
+      return `${percent} % reçus, ${receivedMegabytes} Mo sur ${countMegabytes(sizeBytes)}`;
+    }
+    case 'paused':
+      return describePause(state.retryAfterMs);
+    case 'failed':
+      return describeDownloadProblem(state.problem);
+  }
+}
+
+function describePause(durationMs: number): string {
+  const seconds = Math.ceil(durationMs / 1000);
+  const wait = seconds <= 120 ? `${seconds} s` : `${Math.ceil(seconds / 60)} min`;
+  return `Trop de demandes. Reprise dans ${wait}.`;
+}
+
+/** "CC BY-NC-SA 4.0" */
+export function licenseName(licenseUrl: string): string {
+  return licenseCode(licenseUrl) ?? 'Creative Commons';
 }
 
 /** One message for all of them: they can follow each other faster than anyone reads. */
@@ -233,7 +395,31 @@ export function formatMegabytes(bytes: number): string {
 
 /** Rounded up, so that a file just above the limit never looks equal to it. */
 export function countMegabytes(bytes: number): number {
-  return Math.ceil(bytes / 1_000_000);
+  return Math.ceil(bytes / BYTES_PER_MEGABYTE);
+}
+
+/** For a space rather than a file: "850 Mo", "3,2 Go" or "128 Go". */
+export function formatSize(bytes: number): string {
+  if (bytes < BYTES_PER_GIGABYTE) return formatMegabytes(bytes);
+  const gigabytes = bytes / BYTES_PER_GIGABYTE;
+  const rounded = gigabytes < 10 ? gigabytes.toFixed(1).replace('.0', '') : gigabytes.toFixed(0);
+  return `${rounded.replace('.', ',')} Go`;
+}
+
+/** The main number of the settings. Rounded down: no space is promised that is not there. */
+export function splitFreeSpace(bytes: number): { value: string; unit: string; label: string } {
+  const isSmall = bytes < BYTES_PER_GIGABYTE;
+  const count = Math.floor(bytes / (isSmall ? BYTES_PER_MEGABYTE : BYTES_PER_GIGABYTE));
+  return {
+    value: String(count),
+    unit: isSmall ? 'Mo' : 'Go',
+    label: countOf(count, isSmall ? 'mégaoctet' : 'gigaoctet'),
+  };
+}
+
+/** "16 866", with a space that never breaks. */
+export function formatCount(count: number): string {
+  return String(count).replace(/\B(?=(\d{3})+$)/g, '\u00A0');
 }
 
 /** For a whole list: "2 h 38", "38 min" or "45 s". */
