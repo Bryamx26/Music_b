@@ -23,6 +23,12 @@ export const STRINGS = {
     pause: 'Mettre en pause',
     previous: 'Morceau précédent',
     next: 'Morceau suivant',
+    shuffle: 'Lecture aléatoire',
+    repeat: {
+      off: 'Répétition : désactivée',
+      all: 'Répétition : toute la liste',
+      one: 'Répétition : ce morceau',
+    },
     position: 'Position dans le morceau',
     totalTime: (durationMs: number) => `sur ${formatClock(durationMs)}`,
   },

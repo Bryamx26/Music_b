@@ -47,20 +47,24 @@ type IconButtonProps = {
   onPress: () => void;
   size?: number;
   iconSize?: number;
-  variant?: 'plain' | 'outlined' | 'white';
+  /** `on` marks an option in use. `white` is for the main button of a screen. */
+  variant?: 'plain' | 'outlined' | 'on' | 'white';
   disabled?: boolean;
+  /** Makes it a switch for screen readers, which say its state. */
+  isChecked?: boolean;
 };
 
 /** Circle with an icon. Its label is only read by screen readers. */
 export function IconButton(props: IconButtonProps) {
   const { icon, label, onPress, size = MIN_TOUCH_SIZE, iconSize = size / 2 } = props;
-  const { variant = 'plain', disabled = false } = props;
+  const { variant = 'plain', disabled = false, isChecked } = props;
+  const isWhite = variant === 'on' || variant === 'white';
   const focus = useFocusOutline();
   return (
     <Pressable
-      accessibilityRole="button"
+      accessibilityRole={isChecked === undefined ? 'button' : 'switch'}
       accessibilityLabel={label}
-      accessibilityState={{ disabled }}
+      accessibilityState={{ disabled, checked: isChecked }}
       disabled={disabled}
       onPress={onPress}
       {...focus.handlers}
@@ -68,13 +72,14 @@ export function IconButton(props: IconButtonProps) {
         styles.circle,
         { width: size, height: size, borderRadius: size / 2 },
         variant === 'outlined' && styles.outlined,
-        variant === 'white' && [styles.white, styles.glowing],
+        isWhite && styles.white,
+        variant === 'white' && styles.glowing,
         pressed && styles.pressed,
         disabled && styles.disabled,
         focus.style,
       ]}
     >
-      <Icon name={icon} size={iconSize} color={variant === 'white' ? colors.night : colors.white} />
+      <Icon name={icon} size={iconSize} color={isWhite ? colors.night : colors.white} />
     </Pressable>
   );
 }

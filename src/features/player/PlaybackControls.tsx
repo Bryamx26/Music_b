@@ -6,47 +6,55 @@ import { IconButton } from '@/ui/Button';
 
 import { usePlayback } from './usePlayback';
 
-/** `large` is for the player, used while walking or doing sport. */
-const SIZES = {
-  normal: { play: 68, playIcon: 28, skip: 52, skipIcon: 26, gap: 22 },
-  large: { play: 88, playIcon: 36, skip: 60, skipIcon: 32, gap: 20 },
-} as const;
+type PlaybackButtonsProps = { playSize: number; skipSize: number };
 
-export function PlaybackControls({ size }: { size: keyof typeof SIZES }) {
+const PLAY_ICON_SHARE = 0.41;
+const SKIP_ICON_SHARE = 0.53;
+
+/** Previous, play or pause, next: in the library and in the player. */
+export function PlaybackButtons({ playSize, skipSize }: PlaybackButtonsProps) {
   const { playback } = useServices();
   const isPlaying = usePlayback((state) => state.isPlaying);
   const hasNext = usePlayback((state) => state.hasNext);
-  const { play, playIcon, skip, skipIcon, gap } = SIZES[size];
 
   return (
-    <View style={[styles.row, { gap }]}>
+    <>
       <IconButton
         icon="previous"
         label={STRINGS.player.previous}
-        size={skip}
-        iconSize={skipIcon}
+        size={skipSize}
+        iconSize={skipSize * SKIP_ICON_SHARE}
         onPress={playback.previous}
       />
       <IconButton
         icon={isPlaying ? 'pause' : 'play'}
         label={isPlaying ? STRINGS.player.pause : STRINGS.player.play}
-        size={play}
-        iconSize={playIcon}
+        size={playSize}
+        iconSize={playSize * PLAY_ICON_SHARE}
         variant="white"
         onPress={playback.togglePlay}
       />
       <IconButton
         icon="next"
         label={STRINGS.player.next}
-        size={skip}
-        iconSize={skipIcon}
+        size={skipSize}
+        iconSize={skipSize * SKIP_ICON_SHARE}
         disabled={!hasNext}
         onPress={playback.next}
       />
+    </>
+  );
+}
+
+/** Controls of the current track, at the top of the library. */
+export function PlaybackControls() {
+  return (
+    <View style={styles.row}>
+      <PlaybackButtons playSize={68} skipSize={52} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
+  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 22 },
 });

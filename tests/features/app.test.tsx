@@ -89,6 +89,19 @@ describe('app', () => {
     screen.getByRole('button', { name: 'Lire' });
   });
 
+  it('shuffles and repeats from the player', async () => {
+    await openPlayerOnUntaggedTrack();
+    const shuffle = screen.getByRole('switch', { name: 'Lecture aléatoire' });
+    expect(shuffle).not.toBeChecked();
+    await fireEvent.press(shuffle);
+    expect(shuffle).toBeChecked();
+
+    await press('Répétition : désactivée');
+    await press('Répétition : toute la liste');
+    screen.getByRole('button', { name: 'Répétition : ce morceau' });
+    expect(library.settings.playMode()).toEqual({ isShuffled: true, repeat: 'one' });
+  });
+
   it('lets the limit be changed from the report of a file that was too large', async () => {
     const inspect = library.files.inspect;
     library.files.inspect = async (uri) => ({ ...(await inspect(uri)), sizeBytes: 150_000_000 });
