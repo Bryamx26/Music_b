@@ -41,9 +41,7 @@ describe('S0-10 the APK asks for no permission outside the list', () => {
     expect(declared.filter((permission) => !isHandled(permission))).toEqual([]);
   });
 
-  // DEFECT: WAKE_LOCK is neither allowed nor blocked. The APK asks for it, so the step "Check the
-  // permissions of the APK" of the CI fails, and no APK is published.
-  it.failing('S0-10 handles the permissions of Media3', () => {
+  it('S0-10 handles the permissions of Media3', () => {
     expect(MEDIA3_PERMISSIONS.filter((permission) => !isHandled(permission))).toEqual([]);
   });
 });

@@ -6,6 +6,8 @@ android.permission.INTERNET
 # Playback while the screen is off
 android.permission.FOREGROUND_SERVICE
 android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK
+# Requested by Media3: keeps the processor awake while music plays
+android.permission.WAKE_LOCK
 
 # Added by AndroidX and private to the app: keeps other apps from sending it internal messages
 tech.bryam.musique.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION

@@ -8,6 +8,7 @@ Pas de compte, pas de serveur, pas de rôle : le risque vient des fichiers reçu
 |---|---|---|
 | Internet | Oui | Catalogue (UC-01) |
 | Lecture en arrière-plan | Oui | Écran éteint (UC-06) |
+| Empêcher la mise en veille du processeur (`WAKE_LOCK`) | Oui | Sans elle, Android peut couper la musique écran éteint (UC-06). Demandée par le lecteur Media3 |
 | Stockage, musique, photos | Non | Le sélecteur d'Android donne seulement les fichiers choisis |
 | Micro | Non | `expo-audio` l'ajoute par défaut : régler `recordAudioAndroid: false` |
 | Permission interne `…DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` | Ajoutée par AndroidX | Propre à l'app : elle empêche les autres apps de lui envoyer des messages internes |
