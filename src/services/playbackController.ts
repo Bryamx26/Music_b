@@ -5,8 +5,8 @@ import type { AudioPlayer, FileStore } from '../domain/ports';
 import type { Track } from '../domain/track';
 
 export type PlaybackStoreState = PlaybackState & {
-  /** The last track that could not be read, until the user has been told. */
-  skippedTrack: QueueTrack | null;
+  /** The tracks that could not be read, until the user has been told. */
+  skippedTracks: readonly QueueTrack[];
 };
 
 export type PlaybackController = {
@@ -17,19 +17,26 @@ export type PlaybackController = {
   next(): void;
   previous(): void;
   seekTo(positionMs: number): void;
-  dismissSkippedTrack(): void;
+  dismissSkippedTracks(): void;
 };
 
 export function createPlaybackController(
   player: AudioPlayer,
   files: FileStore,
 ): PlaybackController {
-  const store = createStore<PlaybackStoreState>(() => ({ ...IDLE_PLAYBACK, skippedTrack: null }));
+  const store = createStore<PlaybackStoreState>(() => ({ ...IDLE_PLAYBACK, skippedTracks: [] }));
 
   player.subscribe({
     onStateChange: (state) => store.setState(state),
-    onTrackSkipped: (skippedTrack) => store.setState({ skippedTrack }),
+    onTrackSkipped: rememberSkippedTrack,
   });
+
+  /** The same track, chosen twice, is announced once. */
+  function rememberSkippedTrack(track: QueueTrack) {
+    const { skippedTracks } = store.getState();
+    if (skippedTracks.some(({ id }) => id === track.id)) return;
+    store.setState({ skippedTracks: [...skippedTracks, track] });
+  }
 
   function toQueueTrack({ filePath, artworkPath, ...track }: Track): QueueTrack {
     const { id, title, artist, album, durationMs } = track;
@@ -58,6 +65,6 @@ export function createPlaybackController(
     next: () => player.next(),
     previous: () => player.previous(),
     seekTo: (positionMs) => player.seekTo(positionMs),
-    dismissSkippedTrack: () => store.setState({ skippedTrack: null }),
+    dismissSkippedTracks: () => store.setState({ skippedTracks: [] }),
   };
 }

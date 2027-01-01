@@ -5,7 +5,7 @@ import { hide as hideSplashScreen, preventAutoHideAsync } from 'expo-splash-scre
 import { useEffect } from 'react';
 import { StatusBar } from 'react-native';
 
-import { SkippedTrackNotice } from '@/features/player/SkippedTrackNotice';
+import { SkippedTracksNotice } from '@/features/player/SkippedTracksNotice';
 import { FailureScreen } from '@/features/startup/FailureScreen';
 import { useStartup } from '@/features/startup/useStartup';
 import { ServicesProvider } from '@/services/ServicesContext';
@@ -46,7 +46,7 @@ export default function RootLayout() {
         <Stack.Screen name="player" options={{ animation: 'slide_from_bottom' }} />
         <Stack.Screen name="import" />
       </Stack>
-      <SkippedTrackNotice />
+      <SkippedTracksNotice />
     </ServicesProvider>
   );
 }

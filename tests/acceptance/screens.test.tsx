@@ -107,9 +107,7 @@ describe('the screens', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('« Jam » est illisible, morceau passé');
   });
 
-  // DEFECT: playbackController only remembers the last skipped track, and the player finds the next
-  // unreadable file within milliseconds: nobody can read the first name.
-  it.failing('S0-08 tells about each of two unreadable tracks that follow each other', async () => {
+  it('S0-08 tells about each of two unreadable tracks that follow each other', async () => {
     await playJamAndBrume();
     await act(() => player.skip(idOf('Jam')));
     await act(() => jest.advanceTimersByTime(50));
@@ -123,10 +121,7 @@ describe('the screens', () => {
     expect(hasShownFirst).toBe(true);
   });
 
-  // DEFECT: the message lasts 5 seconds, screen on or off. React Native holds its timers back while
-  // the screen is off (JavaTimerManager.onHostPause), then fires them all at once when it comes back:
-  // a track skipped in a pocket leaves the queue without a word.
-  it.failing('S0-08 still tells it when the screen was off at that moment', async () => {
+  it('S0-08 still tells it when the screen was off at that moment', async () => {
     const listeners = new Set<(state: AppStateStatus) => void>();
     jest.spyOn(AppState, 'addEventListener').mockImplementation((type, listener) => {
       if (type === 'change') listeners.add(listener as (state: AppStateStatus) => void);

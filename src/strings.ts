@@ -25,7 +25,6 @@ export const STRINGS = {
     next: 'Morceau suivant',
     position: 'Position dans le morceau',
     totalTime: (durationMs: number) => `sur ${formatClock(durationMs)}`,
-    trackSkipped: (title: string) => `« ${title} » est illisible, morceau passé`,
   },
 
   importReport: {
@@ -68,6 +67,18 @@ export function describeRejection(rejection: ImportRejection): string {
       return 'Copie impossible. Enregistre d’abord le fichier sur ton téléphone.';
     case 'UNEXPECTED':
       return 'Import impossible. Réessaie.';
+  }
+}
+
+/** One message for all of them: they can follow each other faster than anyone reads. */
+export function describeSkippedTracks([firstTitle, ...otherTitles]: readonly string[]): string {
+  switch (otherTitles.length) {
+    case 0:
+      return `« ${firstTitle} » est illisible, morceau passé`;
+    case 1:
+      return `« ${firstTitle} » et un autre morceau illisible ont été passés`;
+    default:
+      return `« ${firstTitle} » et ${otherTitles.length} autres morceaux illisibles ont été passés`;
   }
 }
 

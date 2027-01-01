@@ -7,6 +7,7 @@ import { createImportController } from '@/services/importController';
 import { createPlaybackController } from '@/services/playbackController';
 import { reconcileLibrary } from '@/services/reconciliationService';
 
+import { controlAppState } from '../support/appState';
 import { createFakeAudioPlayer, type FakeAudioPlayer } from '../support/fakeAudioPlayer';
 import { createTestLibrary, fixture, type TestLibrary } from '../support/testLibrary';
 import { buildWavFile } from '../support/wav';
@@ -40,6 +41,7 @@ describe('app', () => {
   });
   afterEach(() => library.remove());
 
+  const idOfUntaggedTrack = () => library.tracks.listAll().find(({ artist }) => !artist)!.id;
   const press = (name: string) => fireEvent.press(screen.getByRole('button', { name }));
 
   /** Two tracks: "Été" by Ada, and an untagged file of one minute. */
@@ -112,12 +114,46 @@ describe('app', () => {
   it('says for a moment that a track was skipped', async () => {
     await openLibraryWithTwoTracks();
     await press('Inédit, Inconnu, 1 minute');
-    const untaggedTrackId = library.tracks.listAll().find(({ artist }) => !artist)!.id;
-    await act(() => player.skip(untaggedTrackId));
+    await act(() => player.skip(idOfUntaggedTrack()));
     screen.getByText('« Inédit » est illisible, morceau passé');
 
     await act(() => jest.advanceTimersByTime(5000));
     expect(screen.queryByText(/est illisible/)).toBeNull();
+  });
+
+  it('leaves the whole reading time after the phone has been locked', async () => {
+    const appState = controlAppState();
+    await openLibraryWithTwoTracks();
+    await press('Inédit, Inconnu, 1 minute');
+    const message = () => screen.queryByText('« Inédit » est illisible, morceau passé');
+    try {
+      await act(() => player.skip(idOfUntaggedTrack()));
+      await act(() => jest.advanceTimersByTime(3000));
+      await appState.switchTo('background');
+      await act(() => jest.advanceTimersByTime(60_000));
+
+      await appState.switchTo('active');
+      await act(() => jest.advanceTimersByTime(4900));
+      expect(message()).not.toBeNull();
+      await act(() => jest.advanceTimersByTime(100));
+      expect(message()).toBeNull();
+    } finally {
+      await appState.switchTo('active');
+      jest.restoreAllMocks();
+    }
+  });
+
+  it('announces once a track chosen twice, and forgets it once announced', async () => {
+    await openLibraryWithTwoTracks();
+    await press('Inédit, Inconnu, 1 minute');
+    const [firstId, secondId] = library.tracks.listAll().map(({ id }) => id);
+    await act(() => player.skip(firstId!));
+    await act(() => player.skip(firstId!));
+    screen.getByText(/est illisible, morceau passé/);
+
+    await act(() => jest.advanceTimersByTime(5000));
+    await act(() => player.skip(secondId!));
+    screen.getByText(/est illisible, morceau passé/);
   });
 
   it('offers to import a lost file again', async () => {
