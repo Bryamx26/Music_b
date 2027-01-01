@@ -492,7 +492,7 @@ describe('organising the music, until the app is opened again', () => {
       expect(app.library.countTracks()).toBe(0);
     });
 
-    // DEFECT: `erase` (src/services/trackEditor.ts:34) trusts the paths of the row. They are always
+    // DEFECT: `erase` (src/services/trackEditor.ts:27) trusts the paths of the row. They are always
     // built from a hash today, so only a damaged database can lead there: on the phone,
     // "SQLite/library.db" would erase the whole library.
     it.failing('A-21 a damaged row cannot make the app erase another file', async () => {

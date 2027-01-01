@@ -312,7 +312,7 @@ describe('organising the music on the screens', () => {
       expect(held.map(({ title }) => title)).toEqual(['a', 'b']);
     });
 
-    // DEFECT: `listCategories` (src/data/libraryReader.ts:213) compares what the category holds with the
+    // DEFECT: `listCategories` (src/data/libraryReader.ts:163) compares what the category holds with the
     // number of ids of the report, even those of tracks that are gone. Once one of the imported tracks
     // is deleted, the pill never looks chosen: the tracks are filed, but the screen says the opposite,
     // and a second touch cannot take them out.
