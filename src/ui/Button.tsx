@@ -4,22 +4,15 @@ import { Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native'
 import { Icon, type IconName } from './Icon';
 import { MIN_TOUCH_SIZE, colors, textStyles } from './theme';
 
-type ButtonVariant = 'primary' | 'dark';
-
 type ButtonProps = {
   label: string;
   onPress: () => void;
-  variant?: ButtonVariant;
-  /** Shown in a white circle at the end of the button. */
   icon?: IconName;
   style?: ViewStyle;
 };
 
-const INK: Record<ButtonVariant, string> = { primary: colors.night, dark: colors.white };
-const FILL: Record<ButtonVariant, string> = { primary: colors.white, dark: colors.darkButton };
-
-/** Pill with a text. */
-export function Button({ label, onPress, variant = 'primary', icon, style }: ButtonProps) {
+/** White pill, or dark pill ending with a white circle that holds the icon. */
+export function Button({ label, onPress, icon, style }: ButtonProps) {
   const focus = useFocusOutline();
   return (
     <Pressable
@@ -28,14 +21,13 @@ export function Button({ label, onPress, variant = 'primary', icon, style }: But
       {...focus.handlers}
       style={({ pressed }) => [
         styles.pill,
-        { backgroundColor: FILL[variant] },
         icon && styles.pillWithIcon,
         pressed && styles.pressed,
         focus.style,
         style,
       ]}
     >
-      <Text style={[textStyles.body, { color: INK[variant] }]}>{label}</Text>
+      <Text style={[styles.label, icon && styles.labelWithIcon]}>{label}</Text>
       {icon && (
         <View style={styles.iconCircle}>
           <Icon name={icon} size={16} color={colors.night} />
@@ -98,11 +90,20 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 8,
     borderRadius: 29,
+    backgroundColor: colors.white,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  pillWithIcon: { gap: 12, paddingLeft: 18, paddingRight: 5, paddingVertical: 5 },
+  pillWithIcon: {
+    gap: 12,
+    paddingLeft: 18,
+    paddingRight: 5,
+    paddingVertical: 5,
+    backgroundColor: colors.darkButton,
+  },
+  label: { ...textStyles.body, color: colors.night },
+  labelWithIcon: { color: colors.white },
   iconCircle: {
     width: 38,
     height: 38,

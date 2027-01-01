@@ -70,7 +70,7 @@ function LibraryHeader({ trackCount, hasPickerFailed, onImport }: LibraryHeaderP
         <Text accessibilityRole="header" style={styles.title}>
           {STRINGS.library.title}
         </Text>
-        <Button label={STRINGS.library.import} icon="plus" variant="dark" onPress={onImport} />
+        <Button label={STRINGS.library.import} icon="plus" onPress={onImport} />
       </View>
       {hasPickerFailed && (
         <Text accessibilityRole="alert" style={styles.alert}>
