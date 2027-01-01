@@ -2,7 +2,8 @@
 
 - **Mode :** Express
 - **Étapes 1 à 8 :** validées le 1er janvier 2027
-- **Étape en cours :** 9, tranche 0 (squelette et tests des risques R1 à R3 sur le téléphone)
+- **Étape en cours :** 9. Tranche 0 acceptée et essayée sur le téléphone, à fusionner par Bryam
+- **Suite :** tranche 1, importer et écouter
 - **Maquettes :** `docs/08-maquettes.png`
 
 ## Décisions de Bryam
@@ -39,4 +40,4 @@
 
 ## Questions ouvertes
 
-- Clé de signature de l'APK : à créer par Bryam avant la tranche 1.
+- Clé de signature de l'APK : à créer par Bryam avant la tranche 1, voir `docs/10-exploitation.md`.

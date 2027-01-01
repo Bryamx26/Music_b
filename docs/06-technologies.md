@@ -17,7 +17,7 @@ Versions relevées le 1er janvier 2027 sur le registre npm.
 | Catalogue | API publique d'Internet Archive | Sans compte ni clé, poids et empreinte connus d'avance | Jamendo : ses conditions interdisent l'accès hors ligne (ADR 006) |
 | Tests | Jest, Testing Library, SQLite réel dans Node | Presque tout se teste sans téléphone | |
 | Fabrication de l'APK | GitHub Actions | Automatique à chaque version | Android Studio sur PC, EAS Build |
-| Polices | Geist et Doto (`@expo-google-fonts`, licence OFL) | Texte fin et chiffres en points, voir `design.md` | |
+| Polices | Geist (`@expo-google-fonts`) et Doto à points ronds (`assets/fonts`), licence OFL | Texte fin et chiffres en points, voir `design.md` | |
 | Dessin des cadrans et des halos | react-native-svg 15 (MIT) | Tracés et dégradés radiaux | Skia : plus puissant, mais plus lourd |
 
 ## Base de données
