@@ -9,7 +9,7 @@ import {
 } from '../domain/catalog';
 import { cleanTag, titleFromFileName } from '../domain/text';
 import { toLicenseUrl } from '../domain/webLinks';
-import { PAGE_SIZE, isAddressable } from './archiveAddresses';
+import { LAST_PAGE, PAGE_SIZE, isAddressable } from './archiveAddresses';
 
 /**
  * Reads the answers of Internet Archive, field by field. Anything can be missing, or have another
@@ -42,7 +42,7 @@ export function readSearchAnswer(answer: unknown, pageNumber: number): CatalogPa
   return {
     total: Math.max(0, Math.floor(numFound)),
     albums: docs.map(readAlbum).filter((album) => album !== null),
-    isLast: docs.length === 0 || pageNumber * PAGE_SIZE >= numFound,
+    isLast: docs.length === 0 || pageNumber >= LAST_PAGE || pageNumber * PAGE_SIZE >= numFound,
   };
 }
 

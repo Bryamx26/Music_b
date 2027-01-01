@@ -2,8 +2,7 @@
 
 - **Mode :** Express
 - **Étapes 1 à 8 :** validées le 1er janvier 2027
-- **Étape en cours :** 9, lot A (tranches 2 à 4, ranger sa musique). Tranches 0 et 1 livrées, risques R1 et R2 levés
-- **En parallèle :** lot B (tranches 5 et 6, réglages et catalogue)
+- **Étape en cours :** 9, lot B (tranches 5 et 6, réglages et catalogue). Tranches 0 à 4 livrées, risques R1 et R2 levés
 - **Ensuite :** lot C (recette), puis étape 10
 - **Maquettes :** `docs/08-maquettes.png`
 

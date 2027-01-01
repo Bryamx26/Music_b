@@ -84,6 +84,10 @@ describe('organising the music on the screens', () => {
         'Genres',
         'Artistes',
         'Albums',
+        // The three tabs of the app, at the bottom.
+        'Ma musique',
+        'Catalogue',
+        'Réglages',
       ]);
       const tiles = [
         ['Catégories', ['Tous les morceaux, 2 morceaux', 'Sport, 1 morceau']],

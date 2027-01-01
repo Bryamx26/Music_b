@@ -1,16 +1,18 @@
 # 7a. Contrat avec le catalogue
 
-L'app n'a pas d'API à elle : ce document remplace `openapi.yaml`. Il décrit ce que l'app demande à Internet Archive (UC-01), sans compte ni clé. Recherche et détail d'un album vérifiés en réel le 1er janvier 2027. Le téléchargement sera vérifié sur le téléphone en tranche 0.
+L'app n'a pas d'API à elle : ce document remplace `openapi.yaml`. Il décrit ce que l'app demande à Internet Archive (UC-01), sans compte ni clé. Recherche, détail d'un album, pochettes et redirection d'un fichier vérifiés en réel le 1er janvier 2027, dans un navigateur. Le téléchargement par l'app reste à vérifier sur le téléphone.
 
 ## Interface interne
 
-L'app ne connaît que ces trois fonctions. Un autre catalogue (Sillon en V2) n'aura qu'à les fournir.
+L'app ne connaît que ces fonctions. Elles rendent un résultat ou un problème typé, sans jamais lancer d'erreur. Un autre catalogue (Sillon en V2) n'aura qu'à les fournir.
 
 ```ts
 interface Catalog {
-  search(text: string, page: number): Promise<{ total: number; albums: CatalogAlbum[] }>
-  openAlbum(id: string): Promise<CatalogAlbumDetail>   // morceaux, poids, licence, pochette
-  fileUrl(id: string, file: string): string
+  search(text, pageNumber, signal): Promise<Result<CatalogPage, CatalogProblem>>
+  openAlbum(albumId, signal): Promise<Result<CatalogAlbumDetails, CatalogProblem>>
+  fileUrl(albumId, fileName): string
+  cover(albumId): { uri, headers }
+  pageUrl(albumId): string
 }
 ```
 
@@ -27,12 +29,13 @@ interface Catalog {
 | `output` | `json` |
 
 - Réponse : `response.numFound` et `response.docs[]`.
-- Exemple : « jazz » rend 2 953 albums.
+- Exemple : « jazz » rend 2 551 albums.
 - Le filtre sur la licence est fait par le serveur : « ambient » rend 19 711 albums sans lui et 16 866 avec. L'app revérifie chaque réponse : un album sans adresse `creativecommons.org` n'est pas affiché.
 - `creator` et `year` manquent parfois. `year` est un nombre.
-- Pochette dans la liste : `https://archive.org/services/img/{identifier}`, chargée à l'affichage. Si elle manque, l'app dessine la sienne. Adresse à vérifier sur le téléphone.
+- Pochette dans la liste : `https://archive.org/services/img/{identifier}`, chargée à l'affichage. Pour un album inconnu, l'adresse mène à une image « notfound ». Si rien n'arrive, l'app dessine la sienne.
 - `creator` peut être un texte ou une liste : l'adaptateur accepte les deux.
-- Les caractères spéciaux du texte (`+ - : ( ) " * ? /`…) sont neutralisés.
+- Seuls des mots sont envoyés : lettres, chiffres, et une apostrophe à l'intérieur d'un mot. Tous les autres signes deviennent des espaces. Le serveur répond par une erreur à la plupart des signes, même précédés d'un `\`, et à une apostrophe isolée.
+- Le serveur ne donne que les 10 000 premiers résultats, soit 333 pages.
 - La recherche part 400 ms après la dernière frappe, à partir de 2 caractères. Une nouvelle recherche annule la précédente.
 
 ## 2. Ouvrir un album
@@ -67,9 +70,9 @@ interface Catalog {
 
 | Situation | Comportement | Message |
 |---|---|---|
-| Pas de réseau | Aucun appel | « Pas de connexion. Ta musique reste disponible. » |
+| Pas de réseau, ou archive.org injoignable | Un appel, qui échoue. Savoir avant d'appeler demanderait une autorisation de plus | « Pas de connexion. Ta musique reste disponible. » |
 | Plus de 15 s, ou erreur 5xx | 2 nouveaux essais espacés | « Le catalogue ne répond pas. Réessaie dans un moment. » |
-| 429 | Respecter `Retry-After` | « Trop de demandes. Reprise dans 30 s. » |
+| 429 | Respecter `Retry-After`. Pour un fichier, Android ne le transmet pas : attente de 30 s, 2 fois au plus | « Trop de demandes. Reprise dans 30 s. » |
 | 404, album vide | Pas de nouvel essai | « Cet album n'est plus disponible. » |
 | Coupure | Fichier partiel effacé | « Téléchargement interrompu. » et « Réessayer » |
 | MD5 différent | Fichier effacé, 1 nouvel essai | « Fichier reçu incomplet. » |

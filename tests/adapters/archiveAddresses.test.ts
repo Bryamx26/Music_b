@@ -1,4 +1,4 @@
-import { albumFileUrl, escapeQuery, isAddressable, searchUrl } from '@/adapters/archiveAddresses';
+import { albumFileUrl, isAddressable, searchUrl, toPlainWords } from '@/adapters/archiveAddresses';
 
 it('searches the free albums of the netlabels, by popularity', () => {
   const url = new URL(searchUrl('jazz', 2));
@@ -14,16 +14,21 @@ it('searches the free albums of the netlabels, by popularity', () => {
 });
 
 it.each([
-  ['hip-hop', 'hip\\-hop'],
-  ['AC/DC: "live" (1979)?', 'ac\\/dc\\: \\"live\\" \\(1979\\)\\?'],
+  ['hip-hop', 'hip hop'],
+  ['AC/DC: "live" (1979)?', 'ac dc live 1979'],
   ['rock AND NOT pop', 'rock and not pop'],
-  ['a\\b && c || d', 'a\\\\b \\&\\& c \\|\\| d'],
-  ['[x] {y} ^z~ *+!=', '\\[x\\] \\{y\\} \\^z\\~ \\*\\+\\!\\='],
-  ['a<b>c', 'a b c'],
-  ['été 🎵', 'été 🎵'],
+  ['a\\b && c || d', 'a b c d'],
+  ['[x] {y} ^z~ *+!=', 'x y z'],
+  ['#1, 100% vol. 2; @ $ _', '1 100 vol 2'],
+  ["don't", "don't"],
+  ['L’Été', "l'été"],
+  ["rock 'n' roll", 'rock n roll'],
+  ['e\u0301te\u0301', 'e\u0301te\u0301'],
+  ['日本', '日本'],
+  ['été 🎵', 'été'],
   ['half \uD83C', 'half'],
 ])('makes plain words of %j', (text, query) => {
-  expect(escapeQuery(text)).toBe(query);
+  expect(toPlainWords(text)).toBe(query);
 });
 
 it('encodes each part of the name of a file', () => {

@@ -112,10 +112,14 @@ function answer(body: unknown) {
   return { status: 200, retryAfter: null, body: JSON.stringify(body) };
 }
 
-/** The words of the query after the filters, without their escapes. */
+/** As strict as the real one: most signs, and pages past 10,000 results, give an error. */
 function search(albums: readonly FakeAlbum[], parameters: URLSearchParams) {
-  const words = /AND \((.*)\)$/.exec(parameters.get('q') ?? '')?.[1]?.replace(/\\/g, '') ?? '';
+  const words = /AND \((.*)\)$/.exec(parameters.get('q') ?? '')?.[1] ?? '';
   const page = Number(parameters.get('page'));
+  if (/[^\p{L}\p{M}\p{N}' ]|(^| )'|'( |$)/u.test(words)) {
+    return { error: '[BACKEND_ERROR] Invalid or no response from Elasticsearch' };
+  }
+  if (page * PAGE_SIZE > 10_000) return { error: '[DEEP_PAGING]' };
   const found = albums
     .map(({ id, metadata }) => ({
       identifier: id,

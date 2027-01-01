@@ -2,6 +2,8 @@
 
 const ARCHIVE = 'https://archive.org';
 export const PAGE_SIZE = 30;
+/** Past its first 10,000 results, Internet Archive answers with an error. */
+export const LAST_PAGE = Math.floor(10_000 / PAGE_SIZE);
 
 const ALBUMS_OF_FREE_MUSIC =
   'collection:netlabels AND mediatype:audio AND licenseurl:*creativecommons*';
@@ -13,16 +15,15 @@ const SEARCH_PARAMETERS = {
   output: 'json',
 };
 
-/** They have a meaning in a query, unless they follow a backslash. */
-const SPECIAL_CHARACTERS = /[+\-&|!(){}[\]^"~*?:\\/=]/g;
-/** These two have no escaped form. */
-const FORBIDDEN_CHARACTERS = /[<>]/g;
+/** Letters and digits, with the apostrophes that stand between them: "don't". */
+const WORDS = /[\p{L}\p{M}\p{N}]+(?:'[\p{L}\p{M}\p{N}]+)*/gu;
+const CURLY_APOSTROPHES = /[\u2018\u2019\u02BC]/g;
 /** Half of an emoji, which no address can hold. */
 const LONE_SURROGATES = /[\uD800-\uDFFF]/gu;
 
 export function searchUrl(text: string, pageNumber: number): string {
   const parameters = {
-    q: `${ALBUMS_OF_FREE_MUSIC} AND (${escapeQuery(text)})`,
+    q: `${ALBUMS_OF_FREE_MUSIC} AND (${toPlainWords(text)})`,
     ...SEARCH_PARAMETERS,
     page: String(pageNumber),
   };
@@ -32,14 +33,13 @@ export function searchUrl(text: string, pageNumber: number): string {
   return `${ARCHIVE}/advancedsearch.php?${query}`;
 }
 
-/** The text becomes plain words. In lower case, "and", "or" and "not" are words too. */
-export function escapeQuery(text: string): string {
-  return text
-    .replace(LONE_SURROGATES, '')
-    .replace(FORBIDDEN_CHARACTERS, ' ')
-    .toLowerCase()
-    .replace(SPECIAL_CHARACTERS, '\\$&')
-    .trim();
+/**
+ * Internet Archive answers with an error to most signs, even after a backslash: only words are sent.
+ * In lower case, "and", "or" and "not" are words too.
+ */
+export function toPlainWords(text: string): string {
+  const words = text.toLowerCase().replace(CURLY_APOSTROPHES, "'").match(WORDS);
+  return words?.join(' ') ?? '';
 }
 
 export function metadataUrl(albumId: string): string {

@@ -8,9 +8,9 @@ Le 1er janvier 2027, Bryam a demandé de terminer l'app sans s'arrêter entre le
 |---|---|---|---|
 | 0. Squelette | Base, thème, import et lecture simples, CI, APK. Teste R1, R2 et R3 | | Livrée |
 | 1. Importer et écouter | Choix de la limite, aléatoire, répétition, fin de liste, icône, défauts D3 à D8 et D10 à D13 | 02, 06 | Livrée |
-| 2. Ma musique | Genres, artistes, albums, recherche, défauts D15 à D21 | 03 | En cours |
-| 3. Catégories | Créer, ranger, couleurs, écran d'une catégorie | 04 | En cours |
-| 4. Corriger et supprimer | Feuille d'options, correction, nettoyage | 07 | En cours |
+| 2. Ma musique | Genres, artistes, albums, recherche, défauts D15 à D21 | 03 | Livrée |
+| 3. Catégories | Créer, ranger, couleurs, écran d'une catégorie | 04 | Livrée |
+| 4. Corriger et supprimer | Feuille d'options, correction, nettoyage | 07 | Livrée |
 | 5. Réglages | Espace, limite, crédits, aide batterie, onglets | 08 | En cours |
 | 6. Catalogue | Recherche, album, téléchargement | 01 | En cours |
 | 7. Recette | Parcours complets, sauvegarde et restauration, accessibilité, animation du cadran | Toutes | À faire |

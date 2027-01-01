@@ -75,6 +75,9 @@ describe('answer to a search', () => {
     expect(page(60, 2)).toBe(true);
     expect(page(61, 3)).toBe(true);
     expect(page(500, 2, [])).toBe(true);
+    // Internet Archive gives 10,000 results at most.
+    expect(page(16_866, 332)).toBe(false);
+    expect(page(16_866, 333)).toBe(true);
   });
 
   it.each([null, 'text', 12, [], {}, { response: null }, { response: { numFound: '3' } }])(
