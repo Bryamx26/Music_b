@@ -98,8 +98,8 @@ function withDuration({ durationMs }: CatalogTrack, detail: string): string {
     : `${formatClock(durationMs)}, ${detail}`;
 }
 
-function receivedFraction(download: DownloadState, sizeBytes: number): number {
-  return download.status === 'running' ? download.receivedBytes / sizeBytes : 0;
+function receivedFraction(download: DownloadState, sizeBytes: number): number | null {
+  return download.status === 'running' ? download.receivedBytes / sizeBytes : null;
 }
 
 type Tone = 'plain' | 'current' | 'problem';
@@ -116,12 +116,16 @@ type RowProps = {
 };
 
 function Row({ title, detail, tone = 'plain', children }: RowProps) {
-  const lineCount = useIsTextLarge() ? 3 : 2;
+  const isTextLarge = useIsTextLarge();
   const isProblem = tone === 'problem';
+  const isStacked = isTextLarge && isProblem;
   return (
-    <View style={[styles.row, isProblem && styles.problemRow]}>
-      <View accessible style={styles.texts}>
-        <Text numberOfLines={lineCount} style={[styles.title, isProblem && styles.dimmedTitle]}>
+    <View style={[styles.row, isProblem && styles.problemRow, isStacked && styles.stackedRow]}>
+      <View accessible style={!isStacked && styles.texts}>
+        <Text
+          numberOfLines={isTextLarge ? 3 : 2}
+          style={[styles.title, isProblem && styles.dimmedTitle]}
+        >
           {title}
         </Text>
         <Text
@@ -143,7 +147,7 @@ type CircleButtonProps = {
   label: string;
   icon: IconName;
   /** With a fraction: inside a ring that fills up. */
-  look: 'outlined' | 'filled' | { fraction: number };
+  look: 'outlined' | 'filled' | { fraction: number | null };
   onPress: () => void;
 };
 
@@ -184,6 +188,8 @@ const styles = StyleSheet.create({
   },
   // On a dark background: a halo would make the alert hard to read.
   problemRow: { backgroundColor: colors.panel, marginVertical: 2 },
+  // A problem takes a whole sentence, and its button a word: larger, they do not fit side by side.
+  stackedRow: { flexDirection: 'column', alignItems: 'flex-start', paddingVertical: 12 },
   texts: { flex: 1 },
   title: { ...textStyles.rowTitle, color: colors.white },
   dimmedTitle: { color: colors.gray },

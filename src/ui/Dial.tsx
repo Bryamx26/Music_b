@@ -127,7 +127,8 @@ function touchPoint({ nativeEvent }: GestureResponderEvent) {
 }
 
 type RingDialProps = {
-  fraction: number;
+  /** From 0 to 1, or `null` when the ring is off. */
+  fraction: number | null;
   /** Color of the disc in the middle, when there is one. */
   color?: string;
   size?: number;

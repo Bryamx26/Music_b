@@ -9,7 +9,8 @@ import { licenseCode } from './domain/webLinks';
 const BYTES_PER_MEGABYTE = 1_000_000;
 const BYTES_PER_GIGABYTE = 1_000_000_000;
 
-const RESERVE_NOTE = 'L’app laisse toujours 1 Go libre pour que ton téléphone fonctionne bien.';
+const RESERVE_NOTE =
+  'L’app laisse toujours 1\u00A0Go libre pour que ton téléphone fonctionne bien.';
 
 /** For each limit in megabytes: MP3 at 320 kbit/s, FLAC at about 900. */
 const LISTENING_TIMES: Record<number, string | undefined> = {
@@ -178,8 +179,9 @@ export const STRINGS = {
   settings: {
     title: 'Réglages',
     freeSpace: 'Espace libre',
-    freeSpaceUnit: (freeUnit: string, totalBytes: number) =>
-      `${freeUnit} sur ${formatSize(totalBytes)}`,
+    /** "Go sur 128", or "Mo sur 128 Go": the unit is only written twice when it changes. */
+    freeSpaceUnit: (unit: string, totalBytes: number) =>
+      `${unit} sur ${formatSize(totalBytes).replace(new RegExp(` ${unit}$`), '')}`,
     usedSpace: (usedBytes: number, musicBytes: number) =>
       `${formatSize(usedBytes)} utilisés, dont ${formatSize(musicBytes)} de musique`,
     spaceNote: (musicBytes: number) =>
@@ -198,7 +200,7 @@ export const STRINGS = {
   battery: {
     explanation: [
       'Certains téléphones arrêtent les apps pour économiser la batterie, même pendant la lecture.',
-      'Dans les réglages Android de l’app, touche « Batterie », parfois nommé « Utilisation de la batterie », puis choisis « Sans restriction ».',
+      'Dans les réglages Android de l’app, touche «\u00A0Batterie\u00A0», parfois nommé «\u00A0Utilisation de la batterie\u00A0», puis choisis «\u00A0Sans restriction\u00A0».',
     ],
     openSettings: 'Ouvrir les réglages Android',
   },

@@ -84,8 +84,11 @@ export function circularDialPaths(fraction: number): DialPaths {
   return splitAtNeedle(range(CIRCULAR_TICK_COUNT).map(tickAt), needleIndex);
 }
 
-/** Small ring without a needle, starting at twelve o'clock and turning clockwise. */
-export function ringDialPaths(fraction: number): Pick<DialPaths, 'passed' | 'remaining'> {
+/**
+ * Small ring without a needle, starting at twelve o'clock and turning clockwise. Without a fraction,
+ * the ring is off.
+ */
+export function ringDialPaths(fraction: number | null): Pick<DialPaths, 'passed' | 'remaining'> {
   const ticks = range(RING_TICK_COUNT).map((index) => {
     const turn = index / RING_TICK_COUNT;
     const center = RING_DIAL_SIZE / 2;
@@ -99,8 +102,8 @@ export function ringDialPaths(fraction: number): Pick<DialPaths, 'passed' | 'rem
       .map(({ path }) => path)
       .join('');
   return {
-    passed: joinWhere((turn) => turn <= fraction),
-    remaining: joinWhere((turn) => turn > fraction),
+    passed: joinWhere((turn) => fraction !== null && turn <= fraction),
+    remaining: joinWhere((turn) => fraction === null || turn > fraction),
   };
 }
 

@@ -74,7 +74,7 @@ const styles = StyleSheet.create({
   tab: {
     flex: 1,
     minHeight: MIN_TOUCH_SIZE,
-    paddingHorizontal: 6,
+    paddingHorizontal: 2,
     borderRadius: MIN_TOUCH_SIZE / 2,
     alignItems: 'center',
     justifyContent: 'center',
