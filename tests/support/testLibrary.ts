@@ -17,7 +17,7 @@ import { createNodeFileStore } from './nodeFileStore';
 
 const FIXTURES = join(__dirname, '../fixtures');
 
-const nodeMetadataReader: MetadataReader = {
+export const nodeMetadataReader: MetadataReader = {
   async read(uri) {
     const handle = openNodeFileHandle(fileURLToPath(uri));
     try {
