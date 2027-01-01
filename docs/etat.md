@@ -40,4 +40,4 @@
 
 ## Questions ouvertes
 
-- Clé de signature de l'APK : à créer par Bryam avant la tranche 1, voir `docs/10-exploitation.md`.
+- Aucune. La clé de signature de l'APK est créée et donnée à GitHub, voir `docs/10-exploitation.md`.

@@ -52,6 +52,8 @@ jobs:
     needs: check
     runs-on: ubuntu-24.04
     timeout-minutes: 60
+    env:
+      ANDROID_KEY_ALIAS: musique
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -73,9 +75,42 @@ jobs:
           java-version: '17'
           cache: gradle
 
+      # GitHub gives no secrets to pull requests from forks: their APK keeps the debug key.
+      - name: Prepare the signing key
+        id: signing
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ]; then
+            if [ "$GITHUB_EVENT_NAME" != pull_request ]; then
+              echo "::error::The secret ANDROID_KEYSTORE_BASE64 is missing."
+              exit 1
+            fi
+            echo "::warning::No signing key: this APK is signed with the debug key, for tests only."
+            exit 0
+          fi
+          umask 077
+          keystore="$RUNNER_TEMP/release.keystore"
+          certificate="$RUNNER_TEMP/release.der"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$keystore"
+          # Fails here, before the long build, when the password or the alias is wrong.
+          keytool -exportcert -keystore "$keystore" -storepass:env ANDROID_KEYSTORE_PASSWORD \
+            -alias "$ANDROID_KEY_ALIAS" -file "$certificate"
+          echo "keystore=$keystore" >> "$GITHUB_OUTPUT"
+          echo "certificate=$(sha256sum "$certificate" | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+
       - name: Build the APK
         working-directory: android
+        env:
+          ANDROID_KEYSTORE_PATH: ${{ steps.signing.outputs.keystore }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }} # PKCS12: same password
         run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
+
+      - name: Delete the signing key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.keystore"
 
       - name: Name the APK after its version and commit
         id: apk
@@ -89,6 +124,17 @@ jobs:
 
       - name: Check the permissions of the APK
         run: node scripts/check-apk-permissions.mjs "${{ steps.apk.outputs.file }}"
+
+      - name: Check the signature of the APK
+        if: steps.signing.outputs.certificate
+        env:
+          APK: ${{ steps.apk.outputs.file }}
+          CERTIFICATE: ${{ steps.signing.outputs.certificate }}
+        run: |
+          build_tools=$(printf '%s\n' "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
+          signature=$("$build_tools/apksigner" verify --print-certs "$APK")
+          echo "$signature"
+          grep -qF "certificate SHA-256 digest: $CERTIFICATE" <<< "$signature"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
