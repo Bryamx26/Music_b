@@ -3,7 +3,8 @@
 - **Mode :** Express
 - **Étapes 1 à 8 :** validées le 1er janvier 2027
 - **Étape en cours :** 9, lot A (tranches 2 à 4, ranger sa musique). Tranches 0 et 1 livrées, risques R1 et R2 levés
-- **Ensuite :** lot B (réglages et catalogue), lot C (recette), puis étape 10
+- **En parallèle :** lot B (tranches 5 et 6, réglages et catalogue)
+- **Ensuite :** lot C (recette), puis étape 10
 - **Maquettes :** `docs/08-maquettes.png`
 
 ## Décisions de Bryam

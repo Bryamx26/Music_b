@@ -20,7 +20,7 @@ interface Catalog {
 
 | Paramètre | Valeur |
 |---|---|
-| `q` | `collection:netlabels AND mediatype:audio AND (texte)` |
+| `q` | `collection:netlabels AND mediatype:audio AND licenseurl:*creativecommons* AND (texte)` |
 | `fl[]` | `identifier,title,creator,licenseurl,year` |
 | `sort[]` | `downloads desc` |
 | `rows`, `page` | 30, puis page suivante au défilement |
@@ -28,7 +28,9 @@ interface Catalog {
 
 - Réponse : `response.numFound` et `response.docs[]`.
 - Exemple : « jazz » rend 2 953 albums.
-- `licenseurl` peut manquer. Un album sans adresse `creativecommons.org` n'est pas affiché.
+- Le filtre sur la licence est fait par le serveur : « ambient » rend 19 711 albums sans lui et 16 866 avec. L'app revérifie chaque réponse : un album sans adresse `creativecommons.org` n'est pas affiché.
+- `creator` et `year` manquent parfois. `year` est un nombre.
+- Pochette dans la liste : `https://archive.org/services/img/{identifier}`, chargée à l'affichage. Si elle manque, l'app dessine la sienne. Adresse à vérifier sur le téléphone.
 - `creator` peut être un texte ou une liste : l'adaptateur accepte les deux.
 - Les caractères spéciaux du texte (`+ - : ( ) " * ? /`…) sont neutralisés.
 - La recherche part 400 ms après la dernière frappe, à partir de 2 caractères. Une nouvelle recherche annule la précédente.
@@ -45,18 +47,18 @@ interface Catalog {
 | `files[].size` | Poids en octets, reçu en **texte** |
 | `files[].length` | Durée, en secondes ou en `mm:ss` |
 | `files[].md5` | `content_hash` |
-| `files[].title`, `track`, `artist`, `album` | Infos du morceau, parfois absentes |
+| `files[].title`, `track`, `artist`, `album` | Infos du morceau, souvent absentes ou répétées dans le titre : affichées telles quelles |
 | `files[].original` | Relie un fichier dérivé à son original |
 
 **Choix du fichier :** un seul par morceau, dans l'ordre MP3, M4A, FLAC, WAV. Les Ogg, ZIP et fichiers techniques sont ignorés, comme les fichiers marqués `private`. Sans titre, le nom du fichier est utilisé.
 
-**Pochette :** l'image JPEG ou PNG de l'album, la plus petite au-dessus de 300 px si l'on peut le savoir, sinon la miniature.
+**Pochette :** une image `JPEG` déposée avec l'album (`source` = `original`), de 5 Mo au plus, en préférant un nom qui contient « cover », « front » ou « folder ». Sinon, celle de la liste. Les images `PNG` et `Spectrogram` dérivées d'un morceau sont des graphiques du son, pas des pochettes. La pochette contenue dans le fichier audio passe avant.
 
 **Genre :** pris dans le fichier audio. Les mots-clés de l'album sont trop irréguliers pour servir de genre.
 
 ## 3. Télécharger
 
-`GET https://archive.org/download/{identifier}/{nom encodé}`, en suivant les redirections HTTPS.
+`GET https://archive.org/download/{identifier}/{nom encodé}`, en suivant les redirections HTTPS. Une redirection vers une adresse sans HTTPS est refusée.
 
 - Deux téléchargements à la fois au maximum.
 - À la fin, poids et MD5 doivent correspondre à l'étape 2. Sinon, le fichier est effacé.

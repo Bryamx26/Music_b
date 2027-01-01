@@ -12,10 +12,14 @@ src/app/
     settings.tsx             Réglages               UC-08
   category/[id].tsx          Une catégorie          UC-04
   collection/[type]/[id].tsx Genre, artiste, album  UC-03
+  collection/all.tsx         Tous les morceaux      UC-03
+  search.tsx                 Recherche              UC-03
+  category/new.tsx, [id]/edit.tsx, [id]/add.tsx     UC-04
   catalog/[id].tsx           Un album du catalogue  UC-01
   player.tsx                 Lecteur                UC-06
   import.tsx                 Bilan de l'import      UC-02
   track/[id].tsx             Corriger               UC-07
+  credits.tsx                Crédits et licences    UC-08
 ```
 
 Une route ne contient que l'assemblage. Les écrans sont dans `src/features/`.
