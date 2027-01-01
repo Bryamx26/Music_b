@@ -120,25 +120,81 @@ export function extendOrder(order: PlayOrder, places: PlaceRange, random: Random
   return { ...order, trackIndexes, start };
 }
 
+/** Where the playback goes from there by itself. After the last track, back to the one that starts the list. */
+export function placeAfter(order: PlayOrder, place: number, repeat: RepeatMode): number {
+  return hasTrackAfter(order, place, repeat) ? place + 1 : lapAround(order, place).start;
+}
+
 /**
- * The order of the same queue without one of its tracks, and the place of the track that follows it.
- * The rest of the lap does not change, but the other laps are forgotten: without this track, one of
- * them could start with the track that ends the lap before.
+ * The order of the same queue once a track has left it. What has already been heard does not change,
+ * but what follows may: without this track, a shuffled lap could start with the track that ends the
+ * lap before.
  */
-export function withoutTrackAt(
+export function withoutTrack(
   order: PlayOrder,
-  place: number,
-): { order: PlayOrder; place: number } {
-  const lap = lapAround(order, place);
-  const removedIndex = trackIndexAt(order, place) ?? -1;
-  const trackIndexes = order.trackIndexes
-    .slice(lap.start - order.start, lap.end - order.start)
-    .filter((index) => index !== removedIndex)
-    .map((index) => (index > removedIndex ? index - 1 : index));
+  trackIndex: number,
+  currentPlace: number,
+  random: Random,
+): PlayOrder {
+  const lapLength = order.lapLength - 1;
+  const laps = lapsOf(order).map((lap) =>
+    lap
+      .filter((index) => index !== trackIndex)
+      .map((index) => trackIndexWithout(trackIndex, index)),
+  );
+  if (order.isShuffled && lapLength > 1) {
+    const isLeaving = trackIndexAt(order, currentPlace) === trackIndex;
+    const firstUnheardPlace = placeWithout(order, trackIndex, currentPlace) + (isLeaving ? 0 : 1);
+    const firstUnheardLap = Math.ceil((firstUnheardPlace - order.start) / lapLength);
+    keepLapsApart(laps, firstUnheardLap, random);
+  }
+  return { ...order, lapLength, trackIndexes: laps.flat() };
+}
+
+/** The same track, where it is found once another one has left the queue. */
+export function slotWithout(order: PlayOrder, trackIndex: number, slot: Slot): Slot {
   return {
-    order: { ...order, lapLength: trackIndexes.length, trackIndexes, start: lap.start },
-    place,
+    place: placeWithout(order, trackIndex, slot.place),
+    trackIndex: trackIndexWithout(trackIndex, slot.trackIndex),
   };
+}
+
+/** The same place, once a track has left the queue. Its own places go to the track after it. */
+export function placeWithout(order: PlayOrder, trackIndex: number, place: number): number {
+  const lap = lapAround(order, place);
+  const lapsBefore = (lap.start - order.start) / order.lapLength;
+  const removedPlace =
+    lap.start +
+    order.trackIndexes.slice(lap.start - order.start, lap.end - order.start).indexOf(trackIndex);
+  return place - lapsBefore - (removedPlace < place ? 1 : 0);
+}
+
+function trackIndexWithout(removedIndex: number, trackIndex: number): number {
+  return trackIndex > removedIndex ? trackIndex - 1 : trackIndex;
+}
+
+function lapsOf({ trackIndexes, lapLength }: PlayOrder): number[][] {
+  return Array.from({ length: trackIndexes.length / lapLength }, (_, index) =>
+    trackIndexes.slice(index * lapLength, (index + 1) * lapLength),
+  );
+}
+
+/**
+ * Two laps that follow each other must not meet on the same track. A lap that nobody has heard gives
+ * way to the one before it. A lap that has started cannot change any more: the one before gives way.
+ */
+function keepLapsApart(laps: number[][], firstUnheard: number, random: Random): void {
+  const meetsPrevious = (index: number) => laps[index]?.[0] === laps[index - 1]?.at(-1);
+
+  for (let index = Math.max(1, firstUnheard); index < laps.length; index += 1) {
+    const lap = laps[index]!;
+    if (meetsPrevious(index)) swap(lap, 0, 1 + randomIndex(lap.length - 1, random));
+  }
+  for (let index = Math.min(firstUnheard, laps.length) - 1; index > 0; index -= 1) {
+    const lapBefore = laps[index - 1]!;
+    const last = lapBefore.length - 1;
+    if (meetsPrevious(index)) swap(lapBefore, last, randomIndex(last, random));
+  }
 }
 
 /** A new shuffle of a lap. It never starts with the track that ends this one. */

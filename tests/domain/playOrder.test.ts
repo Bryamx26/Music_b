@@ -6,8 +6,11 @@ import {
   neighbourPlaces,
   nextRepeatMode,
   orderFrom,
+  placeAfter,
+  placeWithout,
+  slotWithout,
   trackIndexAt,
-  withoutTrackAt,
+  withoutTrack,
   type PlayOrder,
   type PlaceRange,
 } from '@/domain/playOrder';
@@ -112,6 +115,17 @@ describe('the places around the current one', () => {
   });
 });
 
+it('goes on with the next track, and from the last one back to the first', () => {
+  const order = orderFrom(
+    { place: 0, trackIndex: 1 },
+    { lapLength: 3, isShuffled: false },
+    Math.random,
+  );
+  expect(placeAfter(order, 0, 'off')).toBe(1);
+  expect(placeAfter(order, 1, 'off')).toBe(-1);
+  expect(placeAfter(order, 1, 'all')).toBe(2);
+});
+
 describe('an order that loses a track', () => {
   it('goes on with the same tracks, renumbered for the shorter queue', () => {
     const order = orderFrom(
@@ -122,23 +136,52 @@ describe('an order that loses a track', () => {
     const before = tracksIn(order, { start: 0, end: 6 });
     const lost = before[2]!;
 
-    const shorter = withoutTrackAt(order, 2);
+    const shorter = withoutTrack(order, lost, 2, Math.random);
 
-    expect(shorter.place).toBe(2);
-    expect(tracksIn(shorter.order, lapAround(shorter.order, 0))).toEqual(
+    expect(placeWithout(order, lost, 2)).toBe(2);
+    expect(tracksIn(shorter, lapAround(shorter, 0))).toEqual(
       before.filter((track) => track !== lost).map((track) => (track! > lost ? track! - 1 : track)),
     );
   });
 
   it('goes on with the next lap when the lost track was the last one', () => {
-    const order = orderFrom(
-      { place: 0, trackIndex: 0 },
-      { lapLength: 3, isShuffled: false },
+    const order = extendOrder(
+      orderFrom({ place: 0, trackIndex: 0 }, { lapLength: 3, isShuffled: false }, Math.random),
+      { start: 0, end: 9 },
       Math.random,
     );
-    const shorter = withoutTrackAt(extendOrder(order, { start: 0, end: 9 }, Math.random), 2);
+    const shorter = withoutTrack(order, 2, 2, Math.random);
 
-    expect(lapAround(shorter.order, shorter.place)).toEqual({ start: 2, end: 4 });
+    expect(lapAround(shorter, placeWithout(order, 2, 2))).toEqual({ start: 2, end: 4 });
+    expect(tracksIn(shorter, { start: 0, end: 6 })).toEqual([0, 1, 0, 1, 0, 1]);
+  });
+
+  it('never lets two laps meet on the same track, and never changes what was heard', () => {
+    SEEDS.forEach((seed) => {
+      const random = seededRandom(seed);
+      const places = { start: -12, end: 24 };
+      const order = extendOrder(
+        orderFrom({ place: 0, trackIndex: 0 }, { lapLength: 4, isShuffled: true }, random),
+        places,
+        random,
+      );
+      for (let place = 0; place < 8; place += 1) {
+        for (let lost = 0; lost < 4; lost += 1) {
+          const shorter = withoutTrack(order, lost, place, random);
+          const current = trackIndexAt(order, place)!;
+          const tracks = tracksIn(shorter, { start: -12, end: -12 + 9 * 3 });
+
+          tracks.slice(1).forEach((track, index) => expect(track).not.toBe(tracks[index]));
+          for (let lapStart = -12; lapStart < -12 + 9 * 3; lapStart += 3) {
+            expect(sorted(tracksIn(shorter, lapAround(shorter, lapStart)))).toEqual([0, 1, 2]);
+          }
+          if (current !== lost) {
+            const slot = slotWithout(order, lost, { place, trackIndex: current });
+            expect(trackIndexAt(shorter, slot.place)).toBe(slot.trackIndex);
+          }
+        }
+      }
+    });
   });
 });
 

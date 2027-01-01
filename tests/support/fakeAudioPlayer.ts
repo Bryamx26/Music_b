@@ -40,6 +40,20 @@ export function createFakeAudioPlayer(): FakeAudioPlayer {
     previous: () => goTo(Math.max(0, state.index - 1)),
     seekTo: (positionMs) => become({ positionMs }),
     setMode: jest.fn(),
+    removeTrack(trackId) {
+      const removedIndex = state.queue.findIndex(({ id }) => id === trackId);
+      if (removedIndex < 0) return;
+      const isCurrent = removedIndex === state.index;
+      const queue = state.queue.filter(({ id }) => id !== trackId);
+      if (queue.length === 0) return become(IDLE_PLAYBACK);
+      become({ queue, index: removedIndex < state.index ? state.index - 1 : state.index });
+      if (!isCurrent) return;
+      const isLast = state.index === queue.length;
+      if (isLast) become({ isPlaying: false });
+      goTo(isLast ? 0 : state.index);
+    },
+    updateTrack: (track) =>
+      become({ queue: state.queue.map((other) => (other.id === track.id ? track : other)) }),
     subscribe(listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);

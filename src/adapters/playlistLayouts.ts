@@ -35,6 +35,11 @@ export class PlaylistLayouts {
     this.layouts.push(this.latest.filter((_, slotIndex) => slotIndex !== index));
   }
 
+  /** The order has changed. The layouts share their slots: changed in place, each slot changes in all. */
+  renumber(newSlotOf: (slot: Slot) => Slot) {
+    new Set(this.layouts.flat()).forEach((slot) => Object.assign(slot, newSlotOf(slot)));
+  }
+
   /**
    * The phone sends a status after each change, and each change adds or removes one track. So the
    * next statuses are about the same layout until the count changes, then about the following one.

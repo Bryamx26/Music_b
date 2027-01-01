@@ -89,6 +89,13 @@ export interface AudioPlayer {
   seekTo(positionMs: number): void;
   /** For this queue and the next ones. Never interrupts the current track. */
   setMode(mode: PlayMode): void;
+  /**
+   * The next track takes the place of the current one. Any other one leaves the queue unnoticed.
+   * Without any track left, the player stops.
+   */
+  removeTrack(trackId: number): void;
+  /** Changes what is written about a track of the queue, without touching the sound. */
+  updateTrack(track: QueueTrack): void;
   subscribe(listener: PlaybackListener): Unsubscribe;
 }
 

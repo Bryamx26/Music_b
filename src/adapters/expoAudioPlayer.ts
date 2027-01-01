@@ -10,8 +10,8 @@ import { DEFAULT_PLAY_MODE, orderFrom, type PlayMode, type Random } from '../dom
 import type { AudioPlayer, PlaybackListener } from '../domain/ports';
 import { PlaylistSession, type SessionStart, type SessionStatus } from './playlistSession';
 
-/** Stops the search for a readable track, for example when the whole folder has disappeared. */
-const MAX_FAILURES_IN_A_ROW = 10;
+/** Each one holds a native player: a long run of unreadable tracks must not pile them up. */
+const MAX_RETIRED_SESSIONS = 10;
 
 /** By then, the new playlist has taken over the lock screen from the previous one. */
 const HANDOVER_MS = 1000;
@@ -37,7 +37,6 @@ class ExpoAudioPlayer implements AudioPlayer {
    */
   private retiredSessions: PlaylistSession[] = [];
   private wantsToPlay = false;
-  private failuresInARow = 0;
 
   constructor(private readonly random: Random) {}
 
@@ -45,7 +44,6 @@ class ExpoAudioPlayer implements AudioPlayer {
     if (!queue[startIndex]) return;
     const start = { place: 0, trackIndex: startIndex };
     const lap = { lapLength: queue.length, isShuffled: this.mode.isShuffled };
-    this.failuresInARow = 0;
     this.openSession({ queue, order: orderFrom(start, lap, this.random), place: 0 }, true);
   }
 
@@ -83,34 +81,68 @@ class ExpoAudioPlayer implements AudioPlayer {
     this.publish({ ...this.state, hasNext: this.session.hasNext });
   }
 
+  removeTrack(trackId: number) {
+    const trackIndex = this.indexOf(trackId);
+    if (!this.session || trackIndex < 0) return;
+    if (this.session.queue.length === 1) {
+      this.stop();
+      return;
+    }
+    this.session.followPhone();
+    const isCurrent = trackIndex === this.session.trackIndex;
+    if (isCurrent && !this.session.hasNext) this.pause();
+    this.session.removeTrack(trackIndex);
+
+    const { queue, track, hasNext } = this.session;
+    this.publish({
+      ...this.state,
+      queue,
+      index: this.session.trackIndex,
+      hasNext,
+      isPlaying: this.wantsToPlay,
+      ...(isCurrent && { positionMs: 0, durationMs: track.durationMs }),
+    });
+  }
+
+  updateTrack(track: QueueTrack) {
+    const trackIndex = this.indexOf(track.id);
+    if (!this.session || trackIndex < 0) return;
+    this.session.replaceTrack(trackIndex, track);
+    this.publish({ ...this.state, queue: this.session.queue });
+  }
+
   subscribe(listener: PlaybackListener) {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
   }
 
+  private indexOf(trackId: number): number {
+    return this.state.queue.findIndex(({ id }) => id === trackId);
+  }
+
   private openSession(start: SessionStart, shouldPlay: boolean) {
     this.retireSession();
     this.wantsToPlay = shouldPlay;
-    this.session = new PlaylistSession(start, this.mode.repeat, this.random, this.handleStatus);
-    const { trackIndex, hasNext } = this.session;
+    this.session = new PlaylistSession(start, this.mode.repeat, this.random, {
+      onStatus: this.handleStatus,
+      onTrackFailed: this.skipFailedTrack,
+      onPlaylistLost: this.replacePlaylist,
+    });
+    const { queue, trackIndex, track, hasNext } = this.session;
     this.publish({
-      queue: start.queue,
+      queue,
       index: trackIndex,
       isPlaying: shouldPlay,
       positionMs: 0,
-      durationMs: start.queue[trackIndex]?.durationMs ?? 0,
+      durationMs: track.durationMs,
       hasNext,
     });
     if (shouldPlay) this.session.play();
   }
 
   private readonly handleStatus = (status: SessionStatus) => {
-    if (status.hasFailed) {
-      this.skipFailedTrack(status.trackIndex);
-      return;
-    }
     this.wantsToPlay = status.isPlaying ?? this.wantsToPlay;
-    if (status.isPlaying) this.confirmPlayback(status.positionMs);
+    if (status.isPlaying && status.positionMs >= HANDOVER_MS) this.disposeRetiredSessions();
     this.publish({
       ...this.state,
       index: status.trackIndex,
@@ -122,17 +154,12 @@ class ExpoAudioPlayer implements AudioPlayer {
     if (status.isPlaylistFinished) this.goOnAfterPlaylist();
   };
 
-  private confirmPlayback(positionMs: number) {
-    if (positionMs > 0) this.failuresInARow = 0;
-    if (positionMs >= HANDOVER_MS) this.disposeRetiredSessions();
-  }
-
   private goOnAfterPlaylist() {
     if (!this.session) return;
     if (this.session.hasNext) {
       // The list was repeated, or JavaScript was resumed, when the last known track had just ended.
-      this.session.next();
-      this.play();
+      this.wantsToPlay = true;
+      this.session.goOnAfterEnd();
     } else {
       // Paused first: otherwise, going back to the first track would play it.
       this.pause();
@@ -141,20 +168,20 @@ class ExpoAudioPlayer implements AudioPlayer {
     }
   }
 
-  /** A playlist never recovers from an error: the rest of the queue goes to a new one. */
-  private skipFailedTrack(trackIndex: number) {
+  /** The rest of the queue goes to a new playlist, until a track can be read or none is left. */
+  private readonly skipFailedTrack = () => {
     if (!this.session) return;
-    const failedTrack = this.state.queue[trackIndex];
-    const { hasNext } = this.session;
+    const { track, hasNext } = this.session;
     const rest = this.session.withoutCurrentTrack();
-    this.failuresInARow += 1;
-    if (rest.queue.length > 0 && this.failuresInARow < MAX_FAILURES_IN_A_ROW) {
-      this.openSession(rest, this.wantsToPlay && hasNext);
-    } else {
-      this.stop();
-    }
-    if (failedTrack) this.listeners.forEach((listener) => listener.onTrackSkipped(failedTrack));
-  }
+    if (rest.queue.length > 0) this.openSession(rest, this.wantsToPlay && hasNext);
+    else this.stop();
+    this.listeners.forEach((listener) => listener.onTrackSkipped(track));
+  };
+
+  private readonly replacePlaylist = () => {
+    if (!this.session) return;
+    this.openSession(this.session.afterCurrentTrack(), this.wantsToPlay && this.session.hasNext);
+  };
 
   private stop() {
     this.retireSession();
@@ -168,6 +195,7 @@ class ExpoAudioPlayer implements AudioPlayer {
     this.session.retire();
     this.retiredSessions.push(this.session);
     this.session = null;
+    if (this.retiredSessions.length > MAX_RETIRED_SESSIONS) this.retiredSessions.shift()?.dispose();
   }
 
   private disposeRetiredSessions() {
