@@ -121,7 +121,15 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   title: { ...textStyles.screenTitle, color: colors.white },
-  alert: { ...textStyles.body, color: colors.alert },
+  // On a dark background: a halo would make this color hard to read.
+  alert: {
+    ...textStyles.body,
+    color: colors.alert,
+    backgroundColor: colors.panel,
+    paddingHorizontal: 18,
+    paddingVertical: 14,
+    borderRadius: 29,
+  },
   count: { alignItems: 'center', gap: 4, paddingVertical: 24 },
   countLabel: { ...textStyles.body, color: colors.gray },
 });

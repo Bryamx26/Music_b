@@ -24,8 +24,11 @@ export function TrackRow(props: TrackRowProps) {
       onPress={onPress}
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}
     >
-      <View style={[styles.texts, isMissing && styles.faded]}>
-        <Text numberOfLines={1} style={[styles.title, isCurrent && styles.currentTitle]}>
+      <View style={styles.texts}>
+        <Text
+          numberOfLines={1}
+          style={[styles.title, isCurrent && styles.currentTitle, isMissing && styles.missingTitle]}
+        >
           {title}
         </Text>
         <Text numberOfLines={1} style={styles.subtitle}>
@@ -48,8 +51,8 @@ const styles = StyleSheet.create({
   },
   pressed: { backgroundColor: colors.pressed },
   texts: { flex: 1 },
-  faded: { opacity: 0.75 },
   title: { ...textStyles.body, color: colors.white },
   currentTitle: { color: colors.needle },
+  missingTitle: { color: colors.gray },
   subtitle: { ...textStyles.secondary, color: colors.gray },
 });

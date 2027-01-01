@@ -16,7 +16,7 @@ export const colors = {
   panel: 'rgba(14,14,16,0.5)',
   darkButton: 'rgba(16,16,18,0.55)',
   controlBar: 'rgba(14,14,16,0.62)',
-  pressed: 'rgba(255,255,255,0.08)',
+  pressed: 'rgba(8,8,10,0.35)',
   discOutline: 'rgba(255,255,255,0.35)',
   discRim: 'rgba(255,255,255,0.05)',
   playGlow: 'rgba(255,255,255,0.3)',
@@ -43,11 +43,14 @@ export type Halo = {
   radiusY: number;
 };
 
-/** The last halo is drawn on top. The dark one sits behind the main number or the dial. */
+/**
+ * The last halo is drawn on top. The dark one sits behind the main number or the dial. The colored
+ * ones are centered outside the screen: gray text stays readable (4.5:1) up to the side margins.
+ */
 export const backdrops = {
   library: [
-    { color: '#96B21E', opacity: 0.42, centerX: 0, centerY: 0.44, radiusX: 170, radiusY: 260 },
-    { color: '#3A7A80', opacity: 0.55, centerX: 0, centerY: 0.06, radiusX: 190, radiusY: 260 },
+    { color: '#96B21E', opacity: 0.42, centerX: -0.12, centerY: 0.44, radiusX: 170, radiusY: 260 },
+    { color: '#3A7A80', opacity: 0.55, centerX: -0.14, centerY: 0.06, radiusX: 190, radiusY: 260 },
     {
       color: colors.shadow,
       opacity: 0.92,
@@ -60,8 +63,8 @@ export const backdrops = {
   /** Gray halos: a track played outside any category has no color of its own. */
   player: [
     { color: '#9A9CA3', opacity: 0.3, centerX: 0.3, centerY: 0, radiusX: 260, radiusY: 120 },
-    { color: '#9A9CA3', opacity: 0.34, centerX: 0, centerY: 0.5, radiusX: 130, radiusY: 360 },
-    { color: '#C9CBD1', opacity: 0.4, centerX: 1, centerY: 0.24, radiusX: 130, radiusY: 420 },
+    { color: '#9A9CA3', opacity: 0.34, centerX: -0.1, centerY: 0.5, radiusX: 130, radiusY: 360 },
+    { color: '#C9CBD1', opacity: 0.4, centerX: 1.18, centerY: 0.24, radiusX: 130, radiusY: 420 },
     { color: colors.shadow, opacity: 0.9, centerX: 0.5, centerY: 0.32, radiusX: 215, radiusY: 215 },
   ],
   importReport: [
@@ -73,7 +76,14 @@ export const backdrops = {
       radiusX: 200,
       radiusY: 260,
     },
-    { color: tiles.green.base, opacity: 0.36, centerX: 0, centerY: 0, radiusX: 200, radiusY: 220 },
+    {
+      color: tiles.green.base,
+      opacity: 0.36,
+      centerX: -0.2,
+      centerY: -0.15,
+      radiusX: 200,
+      radiusY: 220,
+    },
   ],
 } as const satisfies Record<string, readonly Halo[]>;
 
