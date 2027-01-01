@@ -1,4 +1,3 @@
-import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -7,6 +6,7 @@ import { formatClock } from '@/domain/time';
 import { PagedTracks } from '@/features/library/PagedTracks';
 import { useCategoryOfRoute } from '@/features/library/useCollection';
 import { useDebounced } from '@/features/library/useDebounced';
+import { useScreenMoves } from '@/features/navigation/useScreenMoves';
 import { useServices } from '@/services/ServicesContext';
 import { STRINGS, speakDuration } from '@/strings';
 import { Backdrop } from '@/ui/Backdrop';
@@ -19,7 +19,7 @@ import { backdrops, colors, spacing } from '@/ui/theme';
 
 /** Checks the tracks that a category does not hold yet, then adds them all at once. */
 export function AddTracksScreen() {
-  const router = useRouter();
+  const { goBack } = useScreenMoves();
   const insets = useSafeAreaInsets();
   const { categoryEditor } = useServices();
   const category = useCategoryOfRoute();
@@ -36,7 +36,7 @@ export function AddTracksScreen() {
   };
   const addChecked = () => {
     categoryEditor.addTracks(category.id, [...checkedIds]);
-    router.back();
+    goBack();
   };
   const { noneChosen, confirm, nothingLeft, nothingLeftBody, title } = STRINGS.addTracks;
 
@@ -47,7 +47,7 @@ export function AddTracksScreen() {
         <TitleBar
           title={title(category.details.name ?? '')}
           backLabel={STRINGS.back}
-          onBack={() => router.back()}
+          onBack={goBack}
         />
         <SearchField
           label={STRINGS.search.field}

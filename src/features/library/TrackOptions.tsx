@@ -1,9 +1,10 @@
-import { useIsFocused, useRouter } from 'expo-router';
+import { useIsFocused } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { LibraryReader } from '@/domain/ports';
 import { CategoryPills } from '@/features/categories/CategoryPills';
+import { useScreenMoves } from '@/features/navigation/useScreenMoves';
 import { useServices } from '@/services/ServicesContext';
 import { STRINGS } from '@/strings';
 import { BottomSheet } from '@/ui/BottomSheet';
@@ -105,7 +106,7 @@ function MissingFile({ onImport }: { onImport: () => void }) {
 type FilingProps = { trackId: number; categoryId?: number; onClose: () => void };
 
 function Filing({ trackId, categoryId, onClose }: FilingProps) {
-  const router = useRouter();
+  const { open } = useScreenMoves();
   const { categoryEditor } = useServices();
   return (
     <>
@@ -126,7 +127,7 @@ function Filing({ trackId, categoryId, onClose }: FilingProps) {
           label={STRINGS.track.correct}
           onPress={() => {
             onClose();
-            router.push(`/track/${trackId}`);
+            open(`/track/${trackId}`);
           }}
         />
       </View>

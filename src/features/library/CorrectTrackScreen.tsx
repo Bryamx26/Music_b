@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 
 import type { LibraryReader } from '@/domain/ports';
 import type { TrackTags } from '@/domain/track';
+import { useScreenMoves } from '@/features/navigation/useScreenMoves';
 import { useServices } from '@/services/ServicesContext';
 import type { TypedTags } from '@/services/trackEditor';
 import { STRINGS } from '@/strings';
@@ -33,7 +34,7 @@ export function CorrectTrackScreen() {
 
 /** Corrects what is written about a track. A refusal keeps everything as it was typed. */
 function CorrectTrack({ trackId, tags }: { trackId: number; tags: TrackTags }) {
-  const router = useRouter();
+  const { goBack } = useScreenMoves();
   const { trackEditor } = useServices();
   const [typedTags, setTypedTags] = useState<TypedTags>({
     title: tags.title,
@@ -50,7 +51,7 @@ function CorrectTrack({ trackId, tags }: { trackId: number; tags: TrackTags }) {
   };
 
   function saveTags() {
-    if (trackEditor.correct(trackId, typedTags).ok) router.back();
+    if (trackEditor.correct(trackId, typedTags).ok) goBack();
     else setIsTitleRefused(true);
   }
 
@@ -58,7 +59,7 @@ function CorrectTrack({ trackId, tags }: { trackId: number; tags: TrackTags }) {
     <FormScreen
       title={title}
       backLabel={STRINGS.back}
-      onBack={() => router.back()}
+      onBack={goBack}
       footer={<Button label={save} onPress={saveTags} style={{ minHeight: 58 }} />}
     >
       <Field

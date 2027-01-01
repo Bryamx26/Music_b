@@ -1,6 +1,6 @@
-import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text } from 'react-native';
 
+import { useScreenMoves } from '@/features/navigation/useScreenMoves';
 import { STRINGS } from '@/strings';
 import { Icon } from '@/ui/Icon';
 import { colors, radii, textStyles } from '@/ui/theme';
@@ -8,12 +8,12 @@ import { useFocusOutline } from '@/ui/useFocusOutline';
 
 /** An empty place at the end of the categories. */
 export function NewCategoryTile() {
-  const router = useRouter();
+  const { open } = useScreenMoves();
   const focus = useFocusOutline();
   return (
     <Pressable
       accessibilityRole="button"
-      onPress={() => router.push('/category/new')}
+      onPress={() => open('/category/new')}
       {...focus.handlers}
       style={({ pressed }) => [styles.tile, pressed && styles.pressed, focus.style]}
     >

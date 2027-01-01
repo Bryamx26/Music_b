@@ -1,7 +1,7 @@
-import { useRouter } from 'expo-router';
 import { memo } from 'react';
 
 import type { CollectionSummary } from '@/domain/collection';
+import { useScreenMoves } from '@/features/navigation/useScreenMoves';
 import { STRINGS, collectionName } from '@/strings';
 import { Tile } from '@/ui/Tile';
 import { tileColorsOf } from '@/ui/tileColors';
@@ -14,7 +14,7 @@ export const CollectionTile = memo(function CollectionTile({
 }: {
   summary: CollectionSummary;
 }) {
-  const router = useRouter();
+  const { open } = useScreenMoves();
   const { collection, artist, trackCount, durationsMs } = summary;
   const { noTrack, trackCountLabel } = STRINGS.library;
   return (
@@ -25,7 +25,7 @@ export const CollectionTile = memo(function CollectionTile({
       countLabel={trackCount > 0 ? trackCountLabel(trackCount) : noTrack}
       durationsMs={durationsMs}
       colors={tileColorsOf(summary)}
-      onPress={() => router.push(routeOf(collection))}
+      onPress={() => open(routeOf(collection))}
     />
   );
 });

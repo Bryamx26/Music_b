@@ -1,9 +1,9 @@
-import { useRouter } from 'expo-router';
 import { useCallback } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import type { LibraryReader } from '@/domain/ports';
 import { useLibraryReading } from '@/features/library/useLibraryReading';
+import { useScreenMoves } from '@/features/navigation/useScreenMoves';
 import { useServices } from '@/services/ServicesContext';
 import { STRINGS } from '@/strings';
 import { Pill } from '@/ui/Pill';
@@ -14,7 +14,7 @@ type CategoryPillsProps = { heading: string; trackIds: readonly number[] };
 
 /** One pill per category, selected when it holds all these tracks. A touch files them, or not. */
 export function CategoryPills({ heading, trackIds }: CategoryPillsProps) {
-  const router = useRouter();
+  const { open } = useScreenMoves();
   const { categoryEditor } = useServices();
   // The same tracks may come in a new array: only their ids count.
   const key = trackIds.join();
@@ -50,7 +50,7 @@ export function CategoryPills({ heading, trackIds }: CategoryPillsProps) {
           role="button"
           icon="plus"
           label={STRINGS.category.create}
-          onPress={() => router.push({ pathname: '/category/new', params: { tracks: key } })}
+          onPress={() => open({ pathname: '/category/new', params: { tracks: key } })}
         />
       </View>
     </View>

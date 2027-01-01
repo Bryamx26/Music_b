@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useStartImport } from '@/features/import/useImport';
 import { TrackOptions } from '@/features/library/TrackOptions';
+import { useScreenMoves } from '@/features/navigation/useScreenMoves';
 import { STRINGS } from '@/strings';
 import { Backdrop } from '@/ui/Backdrop';
 import { IconButton } from '@/ui/Button';
@@ -23,6 +24,7 @@ const DISC_SHARE = 204 / 350;
 
 export function PlayerScreen() {
   const router = useRouter();
+  const { goBack } = useScreenMoves();
   const insets = useSafeAreaInsets();
   const { width, height, fontScale } = useWindowDimensions();
   const track = useCurrentTrack();
@@ -68,7 +70,7 @@ export function PlayerScreen() {
             iconSize={18}
             label={STRINGS.player.close}
             variant="outlined"
-            onPress={() => router.back()}
+            onPress={goBack}
           />
           {category && !areButtonsBesideDial && (
             <View style={styles.category}>

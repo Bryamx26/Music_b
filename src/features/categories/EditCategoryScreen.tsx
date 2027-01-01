@@ -1,8 +1,8 @@
-import { useRouter } from 'expo-router';
 import { useState } from 'react';
 
 import type { CollectionDetails } from '@/domain/collection';
 import { useCategoryOfRoute } from '@/features/library/useCollection';
+import { useScreenMoves } from '@/features/navigation/useScreenMoves';
 import { useServices } from '@/services/ServicesContext';
 import { STRINGS } from '@/strings';
 import { BottomSheet } from '@/ui/BottomSheet';
@@ -19,7 +19,7 @@ export function EditCategoryScreen() {
 
 /** Renames a category, changes its color, empties it or deletes it. */
 function EditCategory({ id, details }: { id: number; details: CollectionDetails }) {
-  const router = useRouter();
+  const { goBack } = useScreenMoves();
   const { categoryEditor } = useServices();
   const [question, setQuestion] = useState<'clear' | 'remove' | null>(null);
   const { trackCount, durationsMs } = details;
@@ -28,7 +28,7 @@ function EditCategory({ id, details }: { id: number; details: CollectionDetails 
     initial: { name, color: details.color ?? '' },
     onSave(draft) {
       const updated = categoryEditor.update(id, draft);
-      if (updated.ok) router.back();
+      if (updated.ok) goBack();
       return updated;
     },
   });
@@ -37,7 +37,7 @@ function EditCategory({ id, details }: { id: number; details: CollectionDetails 
     <FormScreen
       title={STRINGS.category.editTitle}
       backLabel={STRINGS.back}
-      onBack={() => router.back()}
+      onBack={goBack}
       footer={
         <>
           {trackCount > 0 && (
@@ -75,7 +75,7 @@ function EditCategory({ id, details }: { id: number; details: CollectionDetails 
           onConfirm={() => {
             setQuestion(null);
             categoryEditor.removeAllTracks(id);
-            router.back();
+            goBack();
           }}
           onCancel={() => setQuestion(null)}
         />

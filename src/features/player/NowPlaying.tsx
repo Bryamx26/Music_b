@@ -1,7 +1,7 @@
-import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { QueueTrack } from '@/domain/playback';
+import { useScreenMoves } from '@/features/navigation/useScreenMoves';
 import { STRINGS } from '@/strings';
 import { colors, spacing, textStyles } from '@/ui/theme';
 
@@ -13,13 +13,13 @@ type NowPlayingProps = { track: QueueTrack; width: number };
 
 /** Current track at the top of "Ma musique". */
 export function NowPlaying({ track, width }: NowPlayingProps) {
-  const router = useRouter();
+  const { open } = useScreenMoves();
   return (
     <View style={styles.block}>
       <Pressable
         accessibilityRole="button"
         accessibilityHint={STRINGS.library.openPlayer}
-        onPress={() => router.push('/player')}
+        onPress={() => open('/player')}
         style={styles.track}
       >
         <Text numberOfLines={2} style={styles.title}>

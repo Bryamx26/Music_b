@@ -1,6 +1,6 @@
-import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { useScreenMoves } from '@/features/navigation/useScreenMoves';
 import { useServices } from '@/services/ServicesContext';
 import { STRINGS } from '@/strings';
 import { IconButton } from '@/ui/Button';
@@ -15,7 +15,7 @@ const BUTTON_SIZE = 52;
 
 /** Current track in the bottom bar: opens the player, plays and pauses. */
 export function MiniPlayer() {
-  const router = useRouter();
+  const { open } = useScreenMoves();
   const { playback } = useServices();
   const track = useCurrentTrack();
   const isPlaying = usePlayback((state) => state.isPlaying);
@@ -29,7 +29,7 @@ export function MiniPlayer() {
         accessibilityRole="button"
         accessibilityLabel={`${track.title}, ${artist}`}
         accessibilityHint={STRINGS.library.openPlayer}
-        onPress={() => router.push('/player')}
+        onPress={() => open('/player')}
         {...focus.handlers}
         style={({ pressed }) => [styles.track, pressed && styles.pressed, focus.style]}
       >

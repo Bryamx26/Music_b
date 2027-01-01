@@ -1,5 +1,4 @@
 import { FlashList } from '@shopify/flash-list';
-import { useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { StyleSheet, Text, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -8,6 +7,7 @@ import type { CollectionSummary, Section } from '@/domain/collection';
 import type { LibraryReader } from '@/domain/ports';
 import { PickerFailure } from '@/features/import/PickerFailure';
 import { useStartImport } from '@/features/import/useImport';
+import { useScreenMoves } from '@/features/navigation/useScreenMoves';
 import { ListBar } from '@/features/player/ListBar';
 import { NowPlaying } from '@/features/player/NowPlaying';
 import { useCurrentTrack } from '@/features/player/usePlayback';
@@ -103,7 +103,7 @@ function useScrolledOut() {
 }
 
 function LibraryTitle({ canSearch, onImport }: { canSearch: boolean; onImport: () => void }) {
-  const router = useRouter();
+  const { open } = useScreenMoves();
   const { width } = useWindowDimensions();
   return (
     <View style={styles.titleBar}>
@@ -117,7 +117,7 @@ function LibraryTitle({ canSearch, onImport }: { canSearch: boolean; onImport: (
             iconSize={20}
             label={STRINGS.search.open}
             variant="outlined"
-            onPress={() => router.push('/search')}
+            onPress={() => open('/search')}
           />
         )}
         <Button

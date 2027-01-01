@@ -1,8 +1,8 @@
-import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useScreenMoves } from '@/features/navigation/useScreenMoves';
 import { ListBar } from '@/features/player/ListBar';
 import { STRINGS } from '@/strings';
 import { Backdrop } from '@/ui/Backdrop';
@@ -16,7 +16,7 @@ import { useDebounced } from './useDebounced';
 
 /** Looks for tracks while the user types. A screen of its own, so that "back" closes it. */
 export function SearchScreen() {
-  const router = useRouter();
+  const { goBack } = useScreenMoves();
   const insets = useSafeAreaInsets();
   const [text, setText] = useState('');
   const searchedText = useDebounced(text).trim();
@@ -30,7 +30,7 @@ export function SearchScreen() {
           iconSize={18}
           label={STRINGS.back}
           variant="outlined"
-          onPress={() => router.back()}
+          onPress={goBack}
         />
         <SearchField
           label={STRINGS.search.field}

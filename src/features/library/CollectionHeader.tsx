@@ -1,4 +1,3 @@
-import { useRouter } from 'expo-router';
 import type { PropsWithChildren } from 'react';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -6,6 +5,7 @@ import Svg, { Path } from 'react-native-svg';
 
 import { HEADER_TICK_COUNT, type CollectionDetails } from '@/domain/collection';
 import { trackTicksPath } from '@/domain/dial';
+import { useScreenMoves } from '@/features/navigation/useScreenMoves';
 import { useServices } from '@/services/ServicesContext';
 import { STRINGS, collectionName, formatTotalDuration, speakDuration } from '@/strings';
 import { IconButton } from '@/ui/Button';
@@ -41,7 +41,7 @@ type CollectionHeaderProps = PropsWithChildren<{ details: CollectionDetails }>;
 
 /** Top of the screen of any set of tracks, in the color of its tile. The children are its actions. */
 export function CollectionHeader({ details, children }: CollectionHeaderProps) {
-  const router = useRouter();
+  const { goBack } = useScreenMoves();
   const insets = useSafeAreaInsets();
   const tile = tileColorsOf(details);
   return (
@@ -58,7 +58,7 @@ export function CollectionHeader({ details, children }: CollectionHeaderProps) {
           label={STRINGS.back}
           variant="outlined"
           tile={tile}
-          onPress={() => router.back()}
+          onPress={goBack}
         />
         <View style={styles.actions}>{children}</View>
       </View>
