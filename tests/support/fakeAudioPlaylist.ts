@@ -61,22 +61,36 @@ export class FakeAudioPlaylist {
   }
 
   insert(source: Source, index: number) {
+    if (index < 0 || index > this.sources.length) return;
     this.sources.splice(index, 0, source);
     if (index <= this.currentIndex) this.currentIndex += 1;
     this.send();
   }
 
-  /** When the current track is removed, the next one takes its place. */
+  /**
+   * When the current track is removed, the next one takes its place. When nothing follows, or when
+   * one track is repeated, the playlist ends and points at its first track: see
+   * `ExoPlayerImpl.removeMediaItemsInternal` in Media3 1.9.1.
+   */
   remove(index: number) {
+    if (index < 0 || index >= this.sources.length) return;
+    const isCurrent = index === this.currentIndex;
+    const isLast = index === this.sources.length - 1;
     this.sources.splice(index, 1);
     if (index < this.currentIndex) this.currentIndex -= 1;
-    this.currentIndex = Math.max(0, Math.min(this.currentIndex, this.sources.length - 1));
+    if (isCurrent) this.currentTime = 0;
+    if (isCurrent && (isLast || this.loopMode === 'single')) {
+      this.currentIndex = 0;
+      this.send({ isLoaded: true, didJustFinish: true });
+    }
     this.send();
   }
 
+  /** Starts the track from its beginning, even the current one. */
   skipTo(index: number) {
     if (index < 0 || index >= this.sources.length) return;
     this.goTo(index);
+    this.currentTime = 0;
     this.send();
   }
 
@@ -104,13 +118,16 @@ export class FakeAudioPlaylist {
     this.heldStatuses = null;
   }
 
+  /** Beyond the tracks that it holds, the phone does nothing, and says nothing. */
   next() {
-    this.goTo(Math.min(this.currentIndex + 1, this.sources.length - 1));
+    if (this.currentIndex >= this.sources.length - 1) return;
+    this.goTo(this.currentIndex + 1);
     this.send();
   }
 
   previous() {
-    this.goTo(Math.max(this.currentIndex - 1, 0));
+    if (this.currentIndex <= 0) return;
+    this.goTo(this.currentIndex - 1);
     this.send();
   }
 
