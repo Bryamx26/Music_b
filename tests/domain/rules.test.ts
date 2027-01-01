@@ -1,7 +1,13 @@
 import { fitsInFreeSpace, parseMaxFileBytes } from '@/domain/importLimits';
 import { windowAround } from '@/domain/playback';
 import { planReconciliation } from '@/domain/storage';
-import { buildSearchText, cleanTag, normalizeKey, removeExtension } from '@/domain/text';
+import {
+  buildSearchText,
+  cleanTag,
+  normalizeKey,
+  removeExtension,
+  titleFromFileName,
+} from '@/domain/text';
 import { formatClock } from '@/domain/time';
 
 describe('text', () => {
@@ -16,12 +22,37 @@ describe('text', () => {
     expect([' Ada ', '   ', '\u0301', undefined].map(cleanTag)).toEqual(['Ada', null, null, null]);
   });
 
+  it.each([
+    ['NUL characters', 'In\0tro'],
+    ['bytes that are not text', 'Caf\uFFFD'],
+    ['control characters only', '\u0001\u0085'],
+    ['zero-width characters only', '\u200b\u200e\uFEFF'],
+    ['letters that are drawn empty', '\u3164\u2800'],
+  ])('treats a tag with %s as absent', (_, tag) => {
+    expect(cleanTag(tag)).toBeNull();
+  });
+
+  it('keeps an emoji made of several characters', () => {
+    expect(cleanTag(' 👩\u200d🎤 ')).toBe('👩\u200d🎤');
+  });
+
   it('joins the search fields with a character that nobody types', () => {
     expect(buildSearchText('Été', null, 'Marée')).toBe('ete\u001f\u001fmaree');
   });
 
   it('only removes the last extension', () => {
     expect(removeExtension('01. Mr. Blue.mp3')).toBe('01. Mr. Blue');
+  });
+
+  it.each(['Vol. 3 - Live', 'Vol.3', 'Mr. T'])('keeps "%s", which has no extension', (name) => {
+    expect(removeExtension(name)).toBe(name);
+  });
+
+  it('finds a title in a file name that holds strange characters', () => {
+    expect(titleFromFileName('\0Caf\uFFFD.MP3')).toBe('Caf\uFFFD');
+    expect(titleFromFileName('.wav')).toBe('.wav');
+    expect(titleFromFileName('\u200b.wav')).toBe('\u200b.wav');
+    expect(titleFromFileName('\u200b')).toBeNull();
   });
 });
 

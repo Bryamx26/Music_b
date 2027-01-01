@@ -91,10 +91,7 @@ describe('importing files', () => {
       expect(app.files.listPaths('tmp')).toEqual([]);
     });
 
-    // DEFECT: the CHECK (length(trim(title)) > 0) of schema.sql, and the same one on the keys of
-    // artist, album and genre, stop at the first NUL character, which cleanTag lets through. A
-    // healthy file is then refused with "Import impossible. Réessaie.", and trying again fails too.
-    it.failing.each([
+    it.each([
       ['title', { TITLE: '\u0000Intro', ARTIST: 'Ada' }],
       ['artist', { TITLE: 'Intro', ARTIST: '\u0000' }],
       ['genre', { TITLE: 'Intro', GENRE: '\u0000' }],
@@ -162,10 +159,7 @@ describe('importing files', () => {
       expect(app.tracks.listAll()).toMatchObject([{ title: 'Brouillon', artist: null }]);
     });
 
-    // DEFECT: cleanTag says that it "treats a tag without any visible character as absent", but it
-    // only knows spaces and accents. The library then shows a row without title, and without
-    // "Inconnu".
-    it.failing.each([
+    it.each([
       ['control characters', '\u0001\u0002'],
       ['zero-width characters', '\u200b\u200e'],
     ])('S0-02 treats tags made only of %s as absent', async (_, tag) => {
@@ -176,9 +170,7 @@ describe('importing files', () => {
       expect(app.tracks.listAll()).toMatchObject([{ title: 'Brouillon', artist: null }]);
     });
 
-    // DEFECT: removeExtension cuts at the last dot, whatever follows it. Android gives some files
-    // without any extension: "Vol. 3 - Live" becomes "Vol".
-    it.failing('S0-02 keeps the whole name when it has a dot but no extension', async () => {
+    it('S0-02 keeps the whole name when it has a dot but no extension', async () => {
       await app.importFiles(wav('Vol. 3 - Live', 8000));
 
       expect(titles()).toEqual(['Vol. 3 - Live']);

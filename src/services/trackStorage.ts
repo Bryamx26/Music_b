@@ -1,8 +1,10 @@
 import type { AudioFormat } from '../domain/audioFormat';
 import type { Artwork, AudioMetadata, Clock, FileStore, TrackRepository } from '../domain/ports';
 import { artworkPath, musicPath } from '../domain/storage';
-import { cleanTag, removeExtension } from '../domain/text';
+import { titleFromFileName } from '../domain/text';
 import type { KnownTrack, TrackFiles } from '../domain/track';
+
+const UNREADABLE_TITLE = '?';
 
 /** A complete copy in `tmp/`, whose content has been checked. */
 export type CheckedCopy = {
@@ -62,7 +64,7 @@ export function createTrackStorage(dependencies: TrackStorageDependencies): Trac
     tracks.insert({
       ...tags,
       ...trackFiles,
-      title: title ?? titleFromFileName(copy.fileName),
+      title: title ?? titleFromFileName(copy.fileName) ?? UNREADABLE_TITLE,
       format: copy.format,
       sizeBytes: copy.sizeBytes,
       contentHash: copy.contentHash,
@@ -71,8 +73,4 @@ export function createTrackStorage(dependencies: TrackStorageDependencies): Trac
   }
 
   return { store };
-}
-
-function titleFromFileName(fileName: string): string {
-  return cleanTag(removeExtension(fileName)) ?? cleanTag(fileName) ?? '?';
 }
