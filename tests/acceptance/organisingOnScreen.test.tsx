@@ -154,6 +154,32 @@ describe('organising the music on the screens', () => {
       expect(playback.store.getState().queue).toHaveLength(2);
     });
 
+    it('A-07 a list of 1,000 tracks is read piece by piece, and the library not at all', async () => {
+      const { database } = library;
+      database.transaction(() => {
+        for (let index = 0; index < 1000; index += 1) {
+          database.run(
+            `INSERT INTO track (title, duration_ms, format, size_bytes, file_path, content_hash,
+                                source, search_text, added_at)
+             VALUES (?1, 1000, 'mp3', 1, ?1, ?1, 'import', ?1, 1)`,
+            [String(index).padStart(4, '0')],
+          );
+        }
+      });
+      const { all } = database;
+      const readings: number[] = [];
+      database.all = (sql, params) => {
+        const rows = all(sql, params);
+        readings.push(rows.length);
+        return rows as never[];
+      };
+      await open();
+      expect(Math.max(...readings)).toBe(42);
+      await openAllTracks();
+      expect(Math.max(...readings)).toBe(200);
+      expect(readings.reduce((sum, count) => sum + count, 0)).toBeLessThan(600);
+    });
+
     it('A-25 the mini-player shows on every list, and not where nothing plays', async () => {
       const id = addTrack('Jam', { artist: 'Ada' });
       const sport = addCategory('Sport', [id]);
