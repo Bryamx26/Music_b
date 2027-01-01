@@ -9,3 +9,6 @@ docs/
 design.md
 README.md
 src/data/schema.generated.ts
+
+# Written by gitleaks in the CI
+results.sarif
