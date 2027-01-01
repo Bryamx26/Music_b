@@ -42,7 +42,7 @@ Complète UC-02 et UC-06. Hors tranche : onglets, recherche, catégories, régla
 2. Étant donné une limite abaissée, alors aucun morceau présent n'est supprimé.
 3. Étant donné un téléphone presque plein, alors l'import s'arrête avant d'entamer la réserve de 1 Go, garde les morceaux déjà copiés et liste ceux qui restent.
 4. Étant donné un M4A en ALAC, qu'Android ne sait pas lire partout, alors il est écarté avec une raison claire.
-5. Étant donné une info abîmée, invisible ou avec un caractère nul, alors le fichier est importé et cette info est traitée comme absente (D3, D5).
+5. Étant donné une info avec des caractères nuls ou invisibles, alors le fichier est importé et ces caractères sont retirés. S'il ne reste rien de lisible, l'info est traitée comme absente (D3, D5).
 6. Étant donné un fichier sans aucun son, alors il est déclaré abîmé (D4).
 7. Étant donné un nom avec un point mais sans extension, alors il est gardé en entier (D6).
 8. Étant donné deux imports lancés en même temps, alors aucun fichier n'est perdu (D7).
