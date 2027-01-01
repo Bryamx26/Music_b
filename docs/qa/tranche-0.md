@@ -53,10 +53,11 @@ Fait par Bryam avec l'APK `musique-0.1.0-01f0aaa`.
 | Importer et lire un morceau | Conforme |
 | Critère 6 : écran éteint, passage au morceau suivant | Conforme |
 | Critère 7 : écran verrouillé, titre et boutons | Conforme |
-| R1 : une heure écran éteint sans coupure | Non confirmé |
-| R2 : temps d'import d'un fichier de 50 à 100 Mo | Non mesuré |
-| Écouteurs débranchés, réouverture de l'app | Non confirmé |
+| R1 : une heure écran éteint sans coupure | Conforme |
+| R2 : import d'un fichier de 50 à 100 Mo | Conforme, temps non noté |
+| Écouteurs débranchés : pause | Conforme |
+| Réouverture de l'app : morceaux conservés | Non confirmé |
 
-Les points non confirmés sont repris dans l'essai de la tranche 1.
+Le point non confirmé est repris dans l'essai de la tranche 1.
 
 **Décision :** les défauts mineurs D3 à D8 et D10 à D13 sont corrigés dans la tranche 1.

@@ -37,6 +37,6 @@ export type NewTrack = TrackDetails &
   };
 
 /** What identifies a track whose content is already known. */
-export type KnownTrack = Pick<Track, 'id' | 'title' | 'isMissing'>;
+export type KnownTrack = Pick<Track, 'id' | 'title' | 'filePath' | 'isMissing'>;
 
 export type TrackFilesRow = TrackFiles & Pick<Track, 'id' | 'isMissing'>;

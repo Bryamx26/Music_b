@@ -47,7 +47,7 @@ export function createTestLibrary() {
     tracks: createTrackRepository(database),
     settings: createSettingRepository(database),
     metadata: nodeMetadataReader,
-    clock: { now: () => 1_800_000_000_000, elapsed: () => 0 },
+    clock: { now: () => 1_800_000_000_000 },
   } satisfies ImportDependencies;
 
   return {

@@ -1,8 +1,14 @@
 import { setAudioModeAsync } from 'expo-audio';
 
-import { IDLE_PLAYBACK, type PlaybackState, type QueueTrack } from '../domain/playback';
+import {
+  IDLE_PLAYBACK,
+  RESTART_AFTER_MS,
+  type PlaybackState,
+  type QueueTrack,
+} from '../domain/playback';
+import { DEFAULT_PLAY_MODE, orderFrom, type PlayMode, type Random } from '../domain/playOrder';
 import type { AudioPlayer, PlaybackListener } from '../domain/ports';
-import { PlaylistSession, type SessionStatus } from './playlistSession';
+import { PlaylistSession, type SessionStart, type SessionStatus } from './playlistSession';
 
 /** Stops the search for a readable track, for example when the whole folder has disappeared. */
 const MAX_FAILURES_IN_A_ROW = 10;
@@ -10,19 +16,20 @@ const MAX_FAILURES_IN_A_ROW = 10;
 /** By then, the new playlist has taken over the lock screen from the previous one. */
 const HANDOVER_MS = 1000;
 
-export async function createExpoAudioPlayer(): Promise<AudioPlayer> {
+export async function createExpoAudioPlayer(random: Random = Math.random): Promise<AudioPlayer> {
   await setAudioModeAsync({
     playsInSilentMode: true,
     shouldPlayInBackground: true,
     // Takes the audio focus for good, so that a call pauses the music. The lock screen needs it too.
     interruptionMode: 'doNotMixPersistent',
   });
-  return new ExpoAudioPlayer();
+  return new ExpoAudioPlayer(random);
 }
 
 class ExpoAudioPlayer implements AudioPlayer {
   private readonly listeners = new Set<PlaybackListener>();
   private state: PlaybackState = IDLE_PLAYBACK;
+  private mode: PlayMode = DEFAULT_PLAY_MODE;
   private session: PlaylistSession | null = null;
   /**
    * Replaced playlists wait here until the new one plays. Disposing of them at once would stop the
@@ -30,16 +37,19 @@ class ExpoAudioPlayer implements AudioPlayer {
    */
   private retiredSessions: PlaylistSession[] = [];
   private wantsToPlay = false;
-  private isQueueFinished = false;
   private failuresInARow = 0;
 
+  constructor(private readonly random: Random) {}
+
   load(queue: readonly QueueTrack[], startIndex: number) {
+    if (!queue[startIndex]) return;
+    const start = { place: 0, trackIndex: startIndex };
+    const lap = { lapLength: queue.length, isShuffled: this.mode.isShuffled };
     this.failuresInARow = 0;
-    this.openSession(queue, startIndex, true);
+    this.openSession({ queue, order: orderFrom(start, lap, this.random), place: 0 }, true);
   }
 
   play() {
-    if (this.isQueueFinished) this.seekTo(0);
     this.wantsToPlay = true;
     this.session?.play();
   }
@@ -53,18 +63,24 @@ class ExpoAudioPlayer implements AudioPlayer {
     this.session?.next();
   }
 
+  /** Same rule as Media3 for the lock screen and the headphones (`BasePlayer.seekToPrevious`). */
   previous() {
-    if (this.state.index === 0) this.seekTo(0);
-    else this.session?.previous();
+    const hasJustStarted = this.state.positionMs <= RESTART_AFTER_MS;
+    if (hasJustStarted && this.session?.hasPrevious) this.session.previous();
+    else this.seekTo(0);
   }
 
   seekTo(positionMs: number) {
     if (!this.session) return;
-    this.isQueueFinished = false;
     this.publish({ ...this.state, positionMs });
-    this.session.seekTo(positionMs).catch(() => {
-      // The playlist was replaced in the meantime: there is nothing left to move.
-    });
+    this.session.seekTo(positionMs);
+  }
+
+  setMode(mode: PlayMode) {
+    this.mode = mode;
+    if (!this.session) return;
+    this.session.setMode(mode);
+    this.publish({ ...this.state, hasNext: this.session.hasNext });
   }
 
   subscribe(listener: PlaybackListener) {
@@ -72,65 +88,68 @@ class ExpoAudioPlayer implements AudioPlayer {
     return () => this.listeners.delete(listener);
   }
 
-  private openSession(queue: readonly QueueTrack[], index: number, shouldPlay: boolean) {
-    const track = queue[index];
-    if (!track) return;
+  private openSession(start: SessionStart, shouldPlay: boolean) {
     this.retireSession();
     this.wantsToPlay = shouldPlay;
-    this.isQueueFinished = false;
+    this.session = new PlaylistSession(start, this.mode.repeat, this.random, this.handleStatus);
+    const { trackIndex, hasNext } = this.session;
     this.publish({
-      queue,
-      index,
+      queue: start.queue,
+      index: trackIndex,
       isPlaying: shouldPlay,
       positionMs: 0,
-      durationMs: track.durationMs,
+      durationMs: start.queue[trackIndex]?.durationMs ?? 0,
+      hasNext,
     });
-    this.session = new PlaylistSession(queue, index, this.handleStatus);
     if (shouldPlay) this.session.play();
   }
 
   private readonly handleStatus = (status: SessionStatus) => {
     if (status.hasFailed) {
-      this.skipFailedTrack(status.index);
+      this.skipFailedTrack(status.trackIndex);
       return;
     }
     this.wantsToPlay = status.isPlaying ?? this.wantsToPlay;
     if (status.isPlaying) this.confirmPlayback(status.positionMs);
-    if (status.isQueueFinished) this.finishQueue();
-    this.followTrack(status.index);
     this.publish({
       ...this.state,
-      index: status.index,
+      index: status.trackIndex,
       isPlaying: this.wantsToPlay,
       positionMs: status.positionMs,
       durationMs: status.durationMs,
+      hasNext: status.hasNext,
     });
+    if (status.isPlaylistFinished) this.goOnAfterPlaylist();
   };
 
   private confirmPlayback(positionMs: number) {
-    this.isQueueFinished = false;
     if (positionMs > 0) this.failuresInARow = 0;
     if (positionMs >= HANDOVER_MS) this.disposeRetiredSessions();
   }
 
-  /** Otherwise, moving the needle back would start the music again by itself. */
-  private finishQueue() {
-    this.isQueueFinished = true;
-    this.pause();
-  }
-
-  private followTrack(index: number) {
-    const track = this.state.queue[index];
-    if (track && index !== this.state.index) this.session?.showOnLockScreen(track);
+  private goOnAfterPlaylist() {
+    if (!this.session) return;
+    if (this.session.hasNext) {
+      // The list was repeated, or JavaScript was resumed, when the last known track had just ended.
+      this.session.next();
+      this.play();
+    } else {
+      // Paused first: otherwise, going back to the first track would play it.
+      this.pause();
+      this.session.returnToFirstTrack();
+      this.publish({ ...this.state, isPlaying: false, positionMs: 0 });
+    }
   }
 
   /** A playlist never recovers from an error: the rest of the queue goes to a new one. */
-  private skipFailedTrack(index: number) {
-    const failedTrack = this.state.queue[index];
-    const queue = this.state.queue.filter((track) => track !== failedTrack);
+  private skipFailedTrack(trackIndex: number) {
+    if (!this.session) return;
+    const failedTrack = this.state.queue[trackIndex];
+    const { hasNext } = this.session;
+    const rest = this.session.withoutCurrentTrack();
     this.failuresInARow += 1;
-    if (index < queue.length && this.failuresInARow < MAX_FAILURES_IN_A_ROW) {
-      this.openSession(queue, index, this.wantsToPlay);
+    if (rest.queue.length > 0 && this.failuresInARow < MAX_FAILURES_IN_A_ROW) {
+      this.openSession(rest, this.wantsToPlay && hasNext);
     } else {
       this.stop();
     }

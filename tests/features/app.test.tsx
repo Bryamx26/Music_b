@@ -5,6 +5,7 @@ import type { PickedFile } from '@/domain/importReport';
 import { openAppServices } from '@/services/appServices';
 import { createImportController } from '@/services/importController';
 import { createPlaybackController } from '@/services/playbackController';
+import { createSettingsController } from '@/services/settingsController';
 import { reconcileLibrary } from '@/services/reconciliationService';
 
 import { controlAppState } from '../support/appState';
@@ -36,7 +37,8 @@ describe('app', () => {
         { pickAudioFiles: async () => pickedFiles },
         library.importService,
       ),
-      playback: createPlaybackController(player, library.files),
+      playback: createPlaybackController(player, library.files, library.settings),
+      settings: createSettingsController(library.settings),
     });
   });
   afterEach(() => library.remove());
@@ -85,6 +87,47 @@ describe('app', () => {
     expect(screen.getByRole('button', { name: 'Morceau suivant' })).toBeDisabled();
     await press('Mettre en pause');
     screen.getByRole('button', { name: 'Lire' });
+  });
+
+  it('shuffles and repeats from the player', async () => {
+    await openPlayerOnUntaggedTrack();
+    const shuffle = screen.getByRole('switch', { name: 'Lecture aléatoire' });
+    expect(shuffle).not.toBeChecked();
+    await fireEvent.press(shuffle);
+    expect(shuffle).toBeChecked();
+
+    await press('Répétition : désactivée');
+    await press('Répétition : toute la liste');
+    screen.getByRole('button', { name: 'Répétition : ce morceau' });
+    expect(library.settings.playMode()).toEqual({ isShuffled: true, repeat: 'one' });
+  });
+
+  it('lets the limit be changed from the report of a file that was too large', async () => {
+    const inspect = library.files.inspect;
+    library.files.inspect = async (uri) => ({ ...(await inspect(uri)), sizeBytes: 150_000_000 });
+    pickedFiles = [library.sourceFile('concert.wav', buildWavFile(8000))];
+    await renderRouter('src/app');
+    await screen.findByText('Ajoute ta première musique');
+    await fireEvent.press(screen.getAllByRole('button', { name: 'Importer' })[0]!);
+
+    await screen.findByText('150 Mo, ta limite est de 100 Mo');
+    expect(screen.getByRole('radio', { name: '100 mégaoctets' })).toBeChecked();
+    expect(screen.queryByText(/réimporter/)).toBeNull();
+
+    await fireEvent.press(screen.getByRole('radio', { name: '200 mégaoctets' }));
+    expect(screen.getByRole('radio', { name: '200 mégaoctets' })).toBeChecked();
+    screen.getByText('Tu peux réimporter un fichier de 200 Mo au plus.');
+    expect(library.settings.maxFileBytes()).toBe(200_000_000);
+  });
+
+  it('does not talk about the limit when a file was left aside for another reason', async () => {
+    pickedFiles = [library.sourceFile('notes.mp3', Buffer.from('nothing'))];
+    await renderRouter('src/app');
+    await screen.findByText('Ajoute ta première musique');
+    await fireEvent.press(screen.getAllByRole('button', { name: 'Importer' })[0]!);
+
+    await screen.findByText('Import terminé');
+    expect(screen.queryByRole('radio')).toBeNull();
   });
 
   it('moves by steps of 5 seconds for a screen reader', async () => {

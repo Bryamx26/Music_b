@@ -58,7 +58,11 @@ describe('a library of 10,000 tracks', () => {
   });
 
   it('starts any track in less than half a second', () => {
-    const playback = createPlaybackController(createFakeAudioPlayer(), library.files);
+    const playback = createPlaybackController(
+      createFakeAudioPlayer(),
+      library.files,
+      library.settings,
+    );
     const tracks = library.tracks.listAll();
     const launchMs = elapsedMs(() => playback.playList(tracks, tracks[7000]!.id));
 

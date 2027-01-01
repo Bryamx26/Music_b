@@ -19,7 +19,8 @@ const SELECT_TRACKS = `
 const SELECT_FILES = `
   SELECT id, file_path AS filePath, artwork_path AS artworkPath, missing FROM track`;
 
-const SELECT_BY_HASH = 'SELECT id, title, missing FROM track WHERE content_hash = ?';
+const SELECT_BY_HASH = `
+  SELECT id, title, file_path AS filePath, missing FROM track WHERE content_hash = ?`;
 
 const INSERT_TRACK = `
   INSERT INTO track (title, artist_id, album_id, genre_id, track_number, duration_ms, format,

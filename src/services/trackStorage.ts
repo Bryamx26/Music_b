@@ -1,8 +1,10 @@
 import type { AudioFormat } from '../domain/audioFormat';
 import type { Artwork, AudioMetadata, Clock, FileStore, TrackRepository } from '../domain/ports';
 import { artworkPath, musicPath } from '../domain/storage';
-import { cleanTag, removeExtension } from '../domain/text';
+import { titleFromFileName } from '../domain/text';
 import type { KnownTrack, TrackFiles } from '../domain/track';
+
+const UNREADABLE_TITLE = '?';
 
 /** A complete copy in `tmp/`, whose content has been checked. */
 export type CheckedCopy = {
@@ -14,8 +16,11 @@ export type CheckedCopy = {
 };
 
 export type TrackStorage = {
-  /** Moves the copy into the library, then writes its row. Leaves nothing behind when it fails. */
-  store(copy: CheckedCopy, metadata: AudioMetadata, missingTrack: KnownTrack | null): Promise<void>;
+  /**
+   * Moves the copy into the library, then writes its row. Leaves nothing behind when it fails.
+   * A track that has lost its file keeps its row, and gets this copy.
+   */
+  store(copy: CheckedCopy, metadata: AudioMetadata, lostTrack: KnownTrack | null): Promise<void>;
 };
 
 export type TrackStorageDependencies = {
@@ -30,7 +35,7 @@ export function createTrackStorage(dependencies: TrackStorageDependencies): Trac
   async function store(
     copy: CheckedCopy,
     metadata: AudioMetadata,
-    missingTrack: KnownTrack | null,
+    lostTrack: KnownTrack | null,
   ): Promise<void> {
     const { artwork } = metadata;
     const trackFiles: TrackFiles = {
@@ -39,10 +44,12 @@ export function createTrackStorage(dependencies: TrackStorageDependencies): Trac
     };
     try {
       await writeFiles(copy, artwork, trackFiles);
-      if (missingTrack) tracks.revive(missingTrack.id, trackFiles);
+      if (lostTrack) tracks.revive(lostTrack.id, trackFiles);
       else insertTrack(copy, metadata, trackFiles);
     } catch (error) {
-      removeFiles(trackFiles);
+      // The paths come from the content: they may be those of a track added in the meantime.
+      const isStoredByAnother = !lostTrack && tracks.findByHash(copy.contentHash) !== null;
+      if (!isStoredByAnother) removeFiles(trackFiles);
       throw error;
     }
   }
@@ -58,11 +65,11 @@ export function createTrackStorage(dependencies: TrackStorageDependencies): Trac
   }
 
   function insertTrack(copy: CheckedCopy, metadata: AudioMetadata, trackFiles: TrackFiles): void {
-    const { artwork, title, ...tags } = metadata;
+    const { artwork, title, codec: _codec, ...tags } = metadata;
     tracks.insert({
       ...tags,
       ...trackFiles,
-      title: title ?? titleFromFileName(copy.fileName),
+      title: title ?? titleFromFileName(copy.fileName) ?? UNREADABLE_TITLE,
       format: copy.format,
       sizeBytes: copy.sizeBytes,
       contentHash: copy.contentHash,
@@ -71,8 +78,4 @@ export function createTrackStorage(dependencies: TrackStorageDependencies): Trac
   }
 
   return { store };
-}
-
-function titleFromFileName(fileName: string): string {
-  return cleanTag(removeExtension(fileName)) ?? cleanTag(fileName) ?? '?';
 }

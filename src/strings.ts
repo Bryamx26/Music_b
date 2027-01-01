@@ -23,6 +23,12 @@ export const STRINGS = {
     pause: 'Mettre en pause',
     previous: 'Morceau précédent',
     next: 'Morceau suivant',
+    shuffle: 'Lecture aléatoire',
+    repeat: {
+      off: 'Répétition : désactivée',
+      all: 'Répétition : toute la liste',
+      one: 'Répétition : ce morceau',
+    },
     position: 'Position dans le morceau',
     totalTime: (durationMs: number) => `sur ${formatClock(durationMs)}`,
   },
@@ -37,10 +43,14 @@ export const STRINGS = {
     rejectedHeading: 'Fichiers écartés',
     originalsKept: (freeableBytes: number) =>
       `Tes fichiers d’origine sont toujours à leur place. Garde-les en sauvegarde, ou supprime-les pour libérer ${formatMegabytes(freeableBytes)}.`,
+    importAgain: (limitBytes: number) =>
+      `Tu peux réimporter un fichier de ${formatMegabytes(limitBytes)} au plus.`,
     finish: 'Terminer',
-    timingsHeading: 'Mesures de test',
-    timings: (hash: string, metadata: string) => `empreinte ${hash}, infos ${metadata}`,
-    notMeasured: 'non mesuré',
+  },
+
+  settings: {
+    maxFileSize: 'Poids maximum d’un fichier, en Mo',
+    megabytes: (count: number) => `${count} mégaoctets`,
   },
 
   failure: {
@@ -63,6 +73,8 @@ export function describeRejection(rejection: ImportRejection): string {
       return `Déjà dans ta musique : ${rejection.existingTitle}`;
     case 'DAMAGED':
       return 'Fichier abîmé, lecture impossible';
+    case 'UNSUPPORTED_CODEC':
+      return 'Ce fichier est en ALAC, qu’Android ne lit pas partout. Convertis-le en FLAC ou en AAC.';
     case 'COPY_FAILED':
       return 'Copie impossible. Enregistre d’abord le fichier sur ton téléphone.';
     case 'UNEXPECTED':
@@ -82,9 +94,13 @@ export function describeSkippedTracks([firstTitle, ...otherTitles]: readonly str
   }
 }
 
-/** Rounded up, so that a file just above the limit never looks equal to it. */
 export function formatMegabytes(bytes: number): string {
-  return `${Math.ceil(bytes / 1_000_000)} Mo`;
+  return `${countMegabytes(bytes)} Mo`;
+}
+
+/** Rounded up, so that a file just above the limit never looks equal to it. */
+export function countMegabytes(bytes: number): number {
+  return Math.ceil(bytes / 1_000_000);
 }
 
 /** For screen readers: "3 minutes 58 secondes". */

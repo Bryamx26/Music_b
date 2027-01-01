@@ -153,10 +153,7 @@ describe('S0-09 after the app is closed and opened again', () => {
     expect(app.tracks.listAll()).toEqual(before);
   });
 
-  // DEFECT: a lost file is only noticed at the next start. Until then its track is announced as
-  // unreadable by the player, but importing the file again answers "Déjà dans ta musique", while
-  // docs/04 promises that it brings the track back.
-  it.failing('S0-09 a file lost while the app is open can be imported again at once', async () => {
+  it('S0-09 a file lost while the app is open can be imported again at once', async () => {
     const file = phone.sourceFile('Jam.wav', buildWavFile(8000));
     await app.importFiles(file);
     app.files.listPaths('music').forEach((path) => app.files.remove(path));

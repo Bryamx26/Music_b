@@ -11,16 +11,11 @@ export type ImportRejection =
   | { code: 'NO_SPACE' }
   | { code: 'DUPLICATE'; existingTitle: string }
   | { code: 'DAMAGED' }
+  | { code: 'UNSUPPORTED_CODEC' }
   | { code: 'COPY_FAILED' }
   | { code: 'UNEXPECTED' };
 
-/** Measures for risks R1 and R2 of docs/06-technologies.md. `null` when the step was not reached. */
-export type ImportTimings = {
-  hashMs: number | null;
-  metadataMs: number | null;
-};
-
-export type ImportOutcome = { fileName: string; timings: ImportTimings } & (
+export type ImportOutcome = { fileName: string } & (
   { status: 'added'; sizeBytes: number } | { status: 'rejected'; rejection: ImportRejection }
 );
 
@@ -42,4 +37,8 @@ export function addedFiles({ outcomes }: ImportReport): AddedFile[] {
 
 export function rejectedFiles({ outcomes }: ImportReport): RejectedFile[] {
   return outcomes.filter((outcome) => outcome.status === 'rejected');
+}
+
+export function hasTooLargeFile(report: ImportReport): boolean {
+  return rejectedFiles(report).some(({ rejection }) => rejection.code === 'TOO_LARGE');
 }

@@ -91,10 +91,7 @@ describe('importing files', () => {
       expect(app.files.listPaths('tmp')).toEqual([]);
     });
 
-    // DEFECT: the CHECK (length(trim(title)) > 0) of schema.sql, and the same one on the keys of
-    // artist, album and genre, stop at the first NUL character, which cleanTag lets through. A
-    // healthy file is then refused with "Import impossible. Réessaie.", and trying again fails too.
-    it.failing.each([
+    it.each([
       ['title', { TITLE: '\u0000Intro', ARTIST: 'Ada' }],
       ['artist', { TITLE: 'Intro', ARTIST: '\u0000' }],
       ['genre', { TITLE: 'Intro', GENRE: '\u0000' }],
@@ -105,9 +102,7 @@ describe('importing files', () => {
       expect(titles()).toHaveLength(1);
     });
 
-    // DEFECT: only the header is read, and the header of a FLAC file announces a duration. A file cut
-    // before its first sound is added as a healthy track; its damage only shows when it is played.
-    it.failing('S0-01 reports a FLAC file that holds no sound at all as damaged', async () => {
+    it('S0-01 reports a FLAC file that holds no sound at all as damaged', async () => {
       const report = await app.importFiles(
         phone.sourceFile('coupé.flac', buildFlacFileWithoutAudio()),
       );
@@ -162,10 +157,7 @@ describe('importing files', () => {
       expect(app.tracks.listAll()).toMatchObject([{ title: 'Brouillon', artist: null }]);
     });
 
-    // DEFECT: cleanTag says that it "treats a tag without any visible character as absent", but it
-    // only knows spaces and accents. The library then shows a row without title, and without
-    // "Inconnu".
-    it.failing.each([
+    it.each([
       ['control characters', '\u0001\u0002'],
       ['zero-width characters', '\u200b\u200e'],
     ])('S0-02 treats tags made only of %s as absent', async (_, tag) => {
@@ -176,9 +168,7 @@ describe('importing files', () => {
       expect(app.tracks.listAll()).toMatchObject([{ title: 'Brouillon', artist: null }]);
     });
 
-    // DEFECT: removeExtension cuts at the last dot, whatever follows it. Android gives some files
-    // without any extension: "Vol. 3 - Live" becomes "Vol".
-    it.failing('S0-02 keeps the whole name when it has a dot but no extension', async () => {
+    it('S0-02 keeps the whole name when it has a dot but no extension', async () => {
       await app.importFiles(wav('Vol. 3 - Live', 8000));
 
       expect(titles()).toEqual(['Vol. 3 - Live']);
@@ -197,11 +187,7 @@ describe('importing files', () => {
       expect(app.files.listPaths('music')).toHaveLength(1);
     });
 
-    // DEFECT: both imports look for the duplicate before either has written its row. The slower one
-    // fails on the UNIQUE constraint, then trackStorage deletes "its" file, which is the file of the
-    // track just added: the music is lost, and the library still shows it as available.
-    // No screen can start two imports today: only useImport.ts, a hook, prevents it.
-    it.failing('S0-03 when two imports of it run at the same time, without losing it', async () => {
+    it('S0-03 when two imports of it run at the same time, without losing it', async () => {
       const file = wav('Jam.wav', 8000);
       await Promise.all([app.importFiles(file), app.importFiles({ ...file, name: 'Copie.wav' })]);
 

@@ -2,6 +2,9 @@ import { detectAudioFormat } from './audioFormat';
 
 export const DEFAULT_MAX_FILE_BYTES = 100_000_000;
 
+/** What the user can choose from. */
+export const MAX_FILE_BYTES_CHOICES = [50_000_000, 100_000_000, 200_000_000, 500_000_000] as const;
+
 /** A phone that is completely full becomes unstable. */
 export const FREE_SPACE_RESERVE_BYTES = 1_000_000_000;
 

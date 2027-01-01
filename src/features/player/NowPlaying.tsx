@@ -31,7 +31,7 @@ export function NowPlaying({ track, width }: NowPlayingProps) {
         <PlaybackTime size={104} />
       </Pressable>
       <PlaybackLinearDial width={width} />
-      <PlaybackControls size="normal" />
+      <PlaybackControls />
     </View>
   );
 }

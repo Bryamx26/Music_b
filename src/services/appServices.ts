@@ -12,12 +12,14 @@ import { createImportController, type ImportController } from './importControlle
 import { createImportService } from './importService';
 import { createPlaybackController, type PlaybackController } from './playbackController';
 import { reconcileLibrary } from './reconciliationService';
+import { createSettingsController, type SettingsController } from './settingsController';
 
 /** Everything the screens can use. */
 export type AppServices = {
   library: Pick<TrackRepository, 'listAll' | 'subscribe'>;
   imports: ImportController;
   playback: PlaybackController;
+  settings: SettingsController;
 };
 
 let openedServices: Promise<AppServices> | null = null;
@@ -50,6 +52,7 @@ async function assembleServices(): Promise<AppServices> {
   return {
     library: tracks,
     imports: createImportController(documentFilePicker, importService),
-    playback: createPlaybackController(await createExpoAudioPlayer(), files),
+    playback: createPlaybackController(await createExpoAudioPlayer(), files, settings),
+    settings: createSettingsController(settings),
   };
 }

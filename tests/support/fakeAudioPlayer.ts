@@ -17,7 +17,12 @@ export function createFakeAudioPlayer(): FakeAudioPlayer {
     listeners.forEach((listener) => listener.onStateChange(state));
   }
   const goTo = (index: number) =>
-    become({ index, positionMs: 0, durationMs: state.queue[index]?.durationMs ?? 0 });
+    become({
+      index,
+      positionMs: 0,
+      durationMs: state.queue[index]?.durationMs ?? 0,
+      hasNext: index < state.queue.length - 1,
+    });
 
   return {
     become,
@@ -34,6 +39,7 @@ export function createFakeAudioPlayer(): FakeAudioPlayer {
     next: () => goTo(state.index + 1),
     previous: () => goTo(Math.max(0, state.index - 1)),
     seekTo: (positionMs) => become({ positionMs }),
+    setMode: jest.fn(),
     subscribe(listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);

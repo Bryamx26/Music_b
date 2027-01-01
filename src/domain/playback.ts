@@ -16,6 +16,8 @@ export type PlaybackState = {
   isPlaying: boolean;
   positionMs: number;
   durationMs: number;
+  /** False on the last track of a list that is not repeated. */
+  hasNext: boolean;
 };
 
 export const IDLE_PLAYBACK: PlaybackState = {
@@ -24,14 +26,17 @@ export const IDLE_PLAYBACK: PlaybackState = {
   isPlaying: false,
   positionMs: 0,
   durationMs: 0,
+  hasNext: false,
 };
+
+/**
+ * From there, "previous" starts the track again instead of leaving it. Same value as Media3, which
+ * answers the lock screen and the headphones by itself.
+ */
+export const RESTART_AFTER_MS = 3000;
 
 export function currentTrack({ queue, index }: PlaybackState): QueueTrack | null {
   return queue[index] ?? null;
-}
-
-export function hasNextTrack({ queue, index }: PlaybackState): boolean {
-  return index < queue.length - 1;
 }
 
 export function playedFraction({

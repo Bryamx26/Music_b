@@ -106,6 +106,52 @@ describe('import', () => {
     expect(rejectedFiles(report)).toMatchObject([{ rejection: { code: 'NO_SPACE' } }]);
   });
 
+  it('stops at the first file that does not fit, even if a smaller one would', async () => {
+    library.files.setFreeBytes(1_000_010_000);
+    const report = await importFiles(
+      library.sourceFile('first.wav', buildWavFile(8000)),
+      library.sourceFile('big.wav', buildWavFile(20_000)),
+      library.sourceFile('last.wav', buildWavFile(8004)),
+    );
+
+    expect(addedFiles(report)).toMatchObject([{ fileName: 'first.wav' }]);
+    expect(rejectedFiles(report)).toMatchObject([
+      { fileName: 'big.wav', rejection: { code: 'NO_SPACE' } },
+      { fileName: 'last.wav', rejection: { code: 'NO_SPACE' } },
+    ]);
+  });
+
+  it('refuses ALAC, which looks like any other M4A file', async () => {
+    const report = await importFiles(fixture('alac.m4a'));
+
+    expect(rejectedFiles(report)).toMatchObject([{ rejection: { code: 'UNSUPPORTED_CODEC' } }]);
+    expect(storedFiles()).toEqual([]);
+  });
+
+  it('keeps the file of a track that was added in the meantime', async () => {
+    const { insert } = library.tracks;
+    library.tracks.insert = (track) => {
+      insert(track);
+      throw new Error('UNIQUE constraint failed');
+    };
+    await importFiles(library.sourceFile('a.wav', buildWavFile(8000)));
+
+    expect(library.files.listPaths('music')).toEqual([library.tracks.listAll()[0]?.filePath]);
+  });
+
+  it('uses the new limit for the next import, and keeps the tracks above it', async () => {
+    const big = library.sourceFile('big.wav', buildWavFile(20_000));
+    library.settings.saveMaxFileBytes(10_000);
+    expect(addedFiles(await importFiles(big))).toEqual([]);
+
+    library.settings.saveMaxFileBytes(50_000_000);
+    expect(addedFiles(await importFiles(big))).toHaveLength(1);
+
+    library.settings.saveMaxFileBytes(10_000);
+    reconcileLibrary(library);
+    expect(library.tracks.listAll()).toMatchObject([{ title: 'big', isMissing: false }]);
+  });
+
   it('leaves no file behind when the row cannot be written', async () => {
     library.tracks.insert = () => {
       throw new Error('disk error');

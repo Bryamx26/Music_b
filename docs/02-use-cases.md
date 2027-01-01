@@ -82,6 +82,8 @@ UC06 --> OS
   - Étant donné un appel entrant ou des écouteurs débranchés, alors la lecture se met en pause.
   - Étant donné l'aléatoire, alors chaque morceau passe une fois avant toute répétition.
   - Étant donné un fichier illisible, alors l'app le signale et passe au suivant.
+  - Étant donné la fin de la liste sans répétition, alors le lecteur revient au premier morceau, en pause.
+  - Étant donné une réouverture de l'app, alors aucun morceau n'est chargé.
 
 ### UC-07 Corriger ou supprimer un morceau (indispensable)
 - **Scénario :** 1. Ouvrir le menu d'un morceau. 2. Corriger titre, artiste, album ou genre, ou supprimer après confirmation.

@@ -1,6 +1,7 @@
 import type { PickedFile } from './importReport';
 import type { FileInspection } from './importLimits';
 import type { PlaybackState, QueueTrack } from './playback';
+import type { PlayMode } from './playOrder';
 import type { ArtworkExtension, Folder } from './storage';
 import type { KnownTrack, NewTrack, Track, TrackDetails, TrackFiles, TrackFilesRow } from './track';
 
@@ -21,8 +22,12 @@ export interface TrackRepository {
   subscribe(listener: () => void): Unsubscribe;
 }
 
+/** Each reading falls back to the default value when nothing valid is stored. */
 export interface SettingRepository {
   maxFileBytes(): number;
+  saveMaxFileBytes(maxFileBytes: number): void;
+  playMode(): PlayMode;
+  savePlayMode(mode: PlayMode): void;
 }
 
 /** Files of the app. Paths are relative to its document folder; URIs are absolute. */
@@ -40,6 +45,7 @@ export interface FileStore {
   write(path: string, bytes: Uint8Array): Promise<void>;
   /** Does nothing when the file is already gone. */
   remove(path: string): void;
+  exists(path: string): boolean;
   listPaths(folder: Folder): string[];
   toUri(path: string): string;
 }
@@ -52,6 +58,8 @@ export type Artwork = {
 export type AudioMetadata = Omit<TrackDetails, 'title'> & {
   title: string | null;
   artwork: Artwork | null;
+  /** How the sound is compressed, in lower case: "mp3", "aac", "alac"… */
+  codec: string | null;
 };
 
 export interface MetadataReader {
@@ -76,14 +84,15 @@ export interface AudioPlayer {
   play(): void;
   pause(): void;
   next(): void;
+  /** Starts the track again once it has been played for a few seconds. */
   previous(): void;
   seekTo(positionMs: number): void;
+  /** For this queue and the next ones. Never interrupts the current track. */
+  setMode(mode: PlayMode): void;
   subscribe(listener: PlaybackListener): Unsubscribe;
 }
 
 export interface Clock {
   /** Milliseconds since 1970. */
   now(): number;
-  /** Milliseconds from an arbitrary start, for measuring a duration. */
-  elapsed(): number;
 }

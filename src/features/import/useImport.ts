@@ -9,7 +9,7 @@ export function useImportState(): ImportState {
   return useStore(useServices().imports.store);
 }
 
-/** Opens the file picker, then the screen that follows the import. One import runs at a time. */
+/** Opens the file picker, then the screen that follows the import. Or the one already running. */
 export function useStartImport() {
   const { imports } = useServices();
   const router = useRouter();

@@ -6,6 +6,7 @@ import type { PickedFile } from '@/domain/importReport';
 import { openAppServices } from '@/services/appServices';
 import { createImportController } from '@/services/importController';
 import { createPlaybackController } from '@/services/playbackController';
+import { createSettingsController } from '@/services/settingsController';
 
 import { createFakeAudioPlayer, type FakeAudioPlayer } from '../support/fakeAudioPlayer';
 import { createPhone, type Phone, type RunningApp } from '../support/phone';
@@ -35,7 +36,8 @@ describe('the screens', () => {
         { pickAudioFiles: () => pickAudioFiles() },
         library.importService,
       ),
-      playback: createPlaybackController(player, library.files),
+      playback: createPlaybackController(player, library.files, library.settings),
+      settings: createSettingsController(library.settings),
     });
   });
   afterEach(() => {
@@ -147,10 +149,7 @@ describe('the screens', () => {
     }
   });
 
-  // DEFECT: while the picker opens, a second tap asks for a second one, which Android refuses
-  // (PickingInProgressException). The library then says "Le choix des fichiers ne s’ouvre pas.
-  // Réessaie." although it has opened, and still says it after the files have been imported.
-  it.failing('UC-02 does not announce a failure after a double tap on "Importer"', async () => {
+  it('UC-02 does not announce a failure after a double tap on "Importer"', async () => {
     let choose: ((files: PickedFile[]) => void) | null = null;
     pickAudioFiles = () =>
       new Promise((resolve, reject) => {

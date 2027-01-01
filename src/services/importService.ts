@@ -1,11 +1,10 @@
-import { detectAudioFormat } from '../domain/audioFormat';
+import { detectAudioFormat, isCodecSupported } from '../domain/audioFormat';
 import { findContentProblem, fitsInFreeSpace } from '../domain/importLimits';
 import type {
   ImportOutcome,
   ImportProgress,
   ImportRejection,
   ImportReport,
-  ImportTimings,
   PickedFile,
 } from '../domain/importReport';
 import type { FileStore, MetadataReader, SettingRepository } from '../domain/ports';
@@ -22,7 +21,10 @@ export type ImportDependencies = TrackStorageDependencies & {
 };
 
 export type ImportService = {
-  /** Imports the files one after the other. A failure concerns its own file only. */
+  /**
+   * Imports the files one after the other, once the imports already asked for are over. A failure
+   * concerns its own file only, except a phone that is full: the files that remain are left aside.
+   */
   importFiles(
     files: readonly PickedFile[],
     onProgress: (progress: ImportProgress) => void,
@@ -32,81 +34,84 @@ export type ImportService = {
 type ImportResult = Result<{ sizeBytes: number }, ImportRejection>;
 
 export function createImportService(dependencies: ImportDependencies): ImportService {
-  const { files, metadata, tracks, settings, clock } = dependencies;
+  const { files, metadata, tracks, settings } = dependencies;
   const storage = createTrackStorage(dependencies);
+  let previousImport: Promise<unknown> = Promise.resolve();
 
-  async function importFiles(
+  /** Two imports at once could both miss that they hold the same file. */
+  function importFiles(
+    pickedFiles: readonly PickedFile[],
+    onProgress: (progress: ImportProgress) => void,
+  ): Promise<ImportReport> {
+    const currentImport = previousImport.then(() => importOneByOne(pickedFiles, onProgress));
+    previousImport = currentImport.catch(() => undefined);
+    return currentImport;
+  }
+
+  async function importOneByOne(
     pickedFiles: readonly PickedFile[],
     onProgress: (progress: ImportProgress) => void,
   ): Promise<ImportReport> {
     const outcomes: ImportOutcome[] = [];
-    for (const file of pickedFiles) {
+    let isPhoneFull = false;
+    for (const { name, uri } of pickedFiles) {
       onProgress({ doneCount: outcomes.length, totalCount: pickedFiles.length });
-      outcomes.push(await importFile(file));
+      const result: ImportResult = isPhoneFull
+        ? fail({ code: 'NO_SPACE' })
+        : await importFile(name, uri);
+      isPhoneFull = !result.ok && result.problem.code === 'NO_SPACE';
+      outcomes.push(toOutcome(name, result));
     }
     return { outcomes };
   }
 
-  async function importFile(file: PickedFile): Promise<ImportOutcome> {
-    const timings: ImportTimings = { hashMs: null, metadataMs: null };
-    const result = await copyAndStore(file, timings).catch(() =>
-      fail<ImportRejection>({ code: 'UNEXPECTED' }),
-    );
-    return {
-      fileName: file.name,
-      timings,
-      ...(result.ok
-        ? { status: 'added', sizeBytes: result.value.sizeBytes }
-        : { status: 'rejected', rejection: result.problem }),
-    };
+  async function importFile(fileName: string, uri: string): Promise<ImportResult> {
+    try {
+      return await copyAndStore(fileName, uri);
+    } catch {
+      return fail({ code: 'UNEXPECTED' });
+    }
   }
 
-  async function copyAndStore(file: PickedFile, timings: ImportTimings): Promise<ImportResult> {
-    const sourceProblem = await findProblem(files, file.uri, settings.maxFileBytes());
+  async function copyAndStore(fileName: string, uri: string): Promise<ImportResult> {
+    const sourceProblem = await findProblem(files, uri, settings.maxFileBytes());
     if (sourceProblem) return fail(sourceProblem);
 
-    const copied = await copyToTmp(files, file.uri);
+    const copied = await copyToTmp(files, uri);
     if (!copied.ok) return copied;
     try {
-      return await storeCopy({ tmpPath: copied.value, fileName: file.name }, timings);
+      return await storeCopy({ tmpPath: copied.value, fileName });
     } finally {
       files.remove(copied.value);
     }
   }
 
-  async function storeCopy(
-    copy: Pick<CheckedCopy, 'tmpPath' | 'fileName'>,
-    timings: ImportTimings,
-  ): Promise<ImportResult> {
+  async function storeCopy(copy: Pick<CheckedCopy, 'tmpPath' | 'fileName'>): Promise<ImportResult> {
     const uri = files.toUri(copy.tmpPath);
     const content = await checkCopy(files, uri, settings.maxFileBytes());
     if (!content.ok) return content;
 
-    const contentHash = await measure('hashMs', timings, () => files.hash(copy.tmpPath));
+    const contentHash = await files.hash(copy.tmpPath);
     const knownTrack = tracks.findByHash(contentHash);
-    if (knownTrack && !knownTrack.isMissing) {
+    if (knownTrack && !knownTrack.isMissing && files.exists(knownTrack.filePath)) {
       return fail({ code: 'DUPLICATE', existingTitle: knownTrack.title });
     }
 
-    const details = await measure('metadataMs', timings, () => metadata.read(uri));
+    const details = await metadata.read(uri);
     if (!details) return fail({ code: 'DAMAGED' });
+    if (!isCodecSupported(details.codec)) return fail({ code: 'UNSUPPORTED_CODEC' });
 
     await storage.store({ ...copy, ...content.value, contentHash }, details, knownTrack);
     return ok({ sizeBytes: content.value.sizeBytes });
   }
 
-  async function measure<Value>(
-    step: keyof ImportTimings,
-    timings: ImportTimings,
-    work: () => Promise<Value>,
-  ): Promise<Value> {
-    const startedAt = clock.elapsed();
-    const value = await work();
-    timings[step] = clock.elapsed() - startedAt;
-    return value;
-  }
-
   return { importFiles };
+}
+
+function toOutcome(fileName: string, result: ImportResult): ImportOutcome {
+  return result.ok
+    ? { fileName, status: 'added', sizeBytes: result.value.sizeBytes }
+    : { fileName, status: 'rejected', rejection: result.problem };
 }
 
 async function findProblem(
