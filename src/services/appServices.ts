@@ -1,8 +1,13 @@
+import { APP_VERSION, USER_AGENT } from '../adapters/appIdentity';
+import { createArchiveCatalog } from '../adapters/archiveCatalog';
 import { documentFilePicker } from '../adapters/documentFilePicker';
 import { createExpoAudioPlayer } from '../adapters/expoAudioPlayer';
+import { createExpoFileDownloader } from '../adapters/expoFileDownloader';
 import { createExpoFileStore } from '../adapters/expoFileStore';
+import { createExpoHttpClient } from '../adapters/expoHttpClient';
 import { musicMetadataReader } from '../adapters/musicMetadataReader';
 import { systemClock } from '../adapters/systemClock';
+import { systemTimer } from '../adapters/systemTimer';
 import { createCategoryRepository } from '../data/categoryRepository';
 import { openExpoDatabase } from '../data/expoDatabase';
 import { createLibraryReader } from '../data/libraryReader';
@@ -41,7 +46,16 @@ async function assembleServices(): Promise<AppServices> {
     files,
     metadata: musicMetadataReader,
     clock: systemClock,
+    timer: systemTimer,
     picker: documentFilePicker,
     player: await createExpoAudioPlayer(),
+    catalog: createArchiveCatalog({
+      http: createExpoHttpClient(USER_AGENT),
+      timer: systemTimer,
+      clock: systemClock,
+      userAgent: USER_AGENT,
+    }),
+    downloader: createExpoFileDownloader(USER_AGENT, systemTimer),
+    appVersion: APP_VERSION,
   });
 }
